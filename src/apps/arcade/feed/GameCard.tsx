@@ -104,8 +104,12 @@ export function GameCard({ definition }: { definition: GameDefinition }) {
         <Button kind="quiet" className="px-4" onClick={() => setOpenSheet('board')}>
           Leaderboard
         </Button>
-        <Button kind="quiet" className="px-4" onClick={() => setOpenSheet('about')}>
-          The science
+        <Button
+          kind="quiet"
+          className="px-4 whitespace-nowrap"
+          onClick={() => setOpenSheet('about')}
+        >
+          Science
         </Button>
         <ShareButton
           text={`Try ${definition.title}. It takes a minute.`}

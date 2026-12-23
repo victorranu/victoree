@@ -311,7 +311,7 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
       ctx.font = `700 ${fontPx}px sans-serif`;
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "center";
-      ctx.fillText("Tap a tile to rotate it — connect the circuit!", CANVAS_W / 2, CANVAS_H / 2 + 6);
+      ctx.fillText("Tap a tile to rotate it, connect the circuit!", CANVAS_W / 2, CANVAS_H / 2 + 6);
       ctx.restore();
     }
 

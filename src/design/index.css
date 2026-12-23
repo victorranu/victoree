@@ -6,6 +6,7 @@
   --page: #ffffff;
   --raised: #ffffff;
   --soft: #f5f5f7;
+  --chosen: #ffffff;
   --line: #e4e4e9;
   --ink: #111114;
   --muted: #62626b;
@@ -29,6 +30,7 @@
   --page: #0e0e11;
   --raised: #18181d;
   --soft: #1b1b20;
+  --chosen: #3a3a44;
   --line: #2d2d35;
   --ink: #f3f3f5;
   --muted: #a0a0ab;
@@ -61,6 +63,7 @@
   --color-page: var(--page);
   --color-raised: var(--raised);
   --color-soft: var(--soft);
+  --color-chosen: var(--chosen);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);

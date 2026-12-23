@@ -30,7 +30,7 @@ async function saveForOffline(): Promise<void> {
     .map((entry) => new URL(entry.name))
     .filter((url) => url.origin === location.origin && url.pathname.startsWith('/assets/'))
     .map((url) => url.pathname)
-  active?.postMessage({ type: 'save', urls: ['/theme.js', ...new Set(urls)] })
+  active?.postMessage({ type: 'save', urls: ['/', '/theme.js', ...new Set(urls)] })
 }
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

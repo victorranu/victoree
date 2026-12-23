@@ -29,10 +29,8 @@ function Hero() {
   const isFirstVisit = visit !== null && visit.visitCount === 1
   return (
     <section className="grid gap-x-12 gap-y-6 pt-8 pb-10 sm:grid-cols-[auto_1fr] sm:items-end sm:pt-14">
-      <h1 aria-label={`Week ${week.weekNo}`} className="flex items-end gap-3 sm:block">
-        <span className="block text-xl font-semibold text-muted max-sm:order-2 max-sm:pb-4">
-          Week
-        </span>
+      <h1 aria-label={`Week ${week.weekNo}`} className="block">
+        <span className="mb-3 block text-xl font-semibold text-muted">Week</span>
         <span className="-ml-1.5 block text-[clamp(8.5rem,24vw,15rem)] leading-[0.78] font-bold tracking-[-0.06em]">
           {week.weekNo}
         </span>
@@ -89,7 +87,7 @@ function AppCard({
         </span>
       </span>
       <span>
-        <span className="block truncate text-[2rem] leading-tight font-bold tracking-tight">
+        <span className="block truncate text-[1.65rem] leading-tight sm:text-[2rem] font-bold tracking-tight">
           {big}
         </span>
         <span className="block text-[15px] text-muted">{children}</span>
@@ -142,7 +140,7 @@ function AppCards({ summary }: { summary: ArcadeSummary | null }) {
       </AppCard>
       <div className="col-span-2 grid lg:col-span-1">
         <AppCard to="/about" name="About" accent="var(--about)" big="Life Wisdom">
-          Who made this, and the words that drive him.
+          Who made this, and the words behind it.
         </AppCard>
       </div>
     </section>

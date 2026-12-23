@@ -46,7 +46,7 @@ export function Segmented<T extends string>({
           aria-checked={option.value === value}
           onClick={() => onChange(option.value)}
           className={`min-h-9 flex-1 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition ${
-            option.value === value ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'
+            option.value === value ? 'bg-chosen text-ink shadow-sm' : 'text-muted hover:text-ink'
           }`}
         >
           {option.label}
@@ -106,6 +106,7 @@ export function Sheet({
   useEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
+    dialog?.querySelector<HTMLElement>('[data-focus-first]')?.focus()
     return () => dialog?.close()
   }, [])
   return (

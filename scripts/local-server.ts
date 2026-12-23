@@ -107,6 +107,8 @@ function headerMiddleware(isMainPolicyOn: boolean): Connect.NextHandleFunction {
     const isForge = (req.url ?? '').startsWith('/forge-runtime')
     // Hot reload needs inline scripts and a web socket, so the main policy is off in dev only.
     const rule = isForge ? forge : isMainPolicyOn ? main : null
+    // Even in dev, a Forge game must not be able to send its own frame to another site.
+    if (!rule) res.setHeader('Content-Security-Policy', "frame-src 'self'")
     for (const { key, value } of rule?.headers ?? []) res.setHeader(key, value)
     next()
   }

@@ -1,0 +1,465 @@
+// What a person would do on each page, and what must be true afterwards. Every check that fails is
+// collected, so one run shows everything that is wrong.
+import { readFileSync } from 'node:fs'
+import { CARD, UNSURE } from './answers.mjs'
+import { sleep } from './browser.mjs'
+
+const range = (count) => Array.from({ length: count }, (_, index) => index)
+
+/** Reads the net list on a results page: { Ann: 450, ... } in cents. */
+const NETS = `Object.fromEntries([...document.querySelectorAll('[aria-label="Net for each player"] li')].map((row) => {
+  const [name, amount] = row.querySelector('span').innerText.split('\\n')
+  const cents = Math.round(parseFloat(amount.replace(/[^0-9.]/g, '')) * 100)
+  return [name, /^[-\u2212]/.test(amount) ? -cents : cents]
+}))`
+const PAYMENTS = `[...document.querySelectorAll('[aria-label="Payments"] li')].map((row) => row.innerText.replace(/\\s+/g, ' ')).sort()`
+
+export async function odds({ device, origin, check, shoot }) {
+  await device.open(`${origin}/odds`)
+  const values = () =>
+    device.evaluate(`[...document.querySelectorAll('main input')].map((input) => input.value)`)
+  check.equal('Odds: 20¢ converts exactly', await values(), [
+    '20',
+    '20',
+    '+400',
+    '5.00',
+    '4:1',
+    '10',
+  ])
+  await device.seesText('Risk $10.00 to win $40.00 profit, for a $50.00 total payout.')
+  await device.type('American' + 'Profit on $100, or what wins $100', '-150')
+  check.equal('Odds: American −150 is 60¢', (await values()).slice(0, 2), ['60', '60'])
+  await device.tap('20¢')
+  await shoot('odds', '/odds')
+}
+
+async function addPlayers(device, names) {
+  for (const [index, name] of names.entries()) await device.type(`Player ${index + 1} name`, name)
+}
+async function turnOn(device, label) {
+  const isOff = `document.querySelector('[role=switch][aria-checked=false]') && [...document.querySelectorAll('[role=switch][aria-checked=false]')].some((s) => s.innerText.startsWith(${JSON.stringify(label)}))`
+  if (await device.evaluate(`!!(${isOff})`)) {
+    await device.tap(label, { isExact: false })
+    await device.waitFor(`!(${isOff})`)
+  }
+}
+
+/**
+ * Eighteen holes. On hole h, player h (in rotation) makes the only birdie and is a lone wolf. The
+ * expected numbers below were worked out by hand from the rules, not by the engine:
+ * Wolf at 5 a win: 25, 25, 20, 20 points, average 22.5. Skins: 5, 5, 4, 4.
+ * Snake: three 3-putts at $2, Dee holds it. Flagstick: two at $1, Ben has it.
+ */
+export async function golfRound({ device, origin, check, shoot }) {
+  const names = ['Ann', 'Ben', 'Cal', 'Dee']
+  await device.open(`${origin}/golf`)
+  await addPlayers(device, names)
+  await device.tap('Team win 2, lone 4, blind 6. Change points')
+  await device.type('Lone wolf wins', 5)
+  for (const game of ['Skins', 'Snake', 'Flagstick']) await turnOn(device, game)
+  await device.type('Each 3-putt adds$', 2)
+  await device.type('Each flagstick adds$', 1)
+  await device.tap('3-putts not logged on a hole, one more')
+  await shoot('golf-setup', '/golf', { stay: true })
+  await device.tap('Start scoring')
+  for (const hole of range(18)) {
+    await device.waitFor(`document.querySelector('h2')?.innerText.endsWith('${hole + 1}')`)
+    const birdie = hole % 4
+    for (const [index, name] of names.entries())
+      await device.type(`${name} strokes`, index === birdie ? 3 : 4)
+    await device.tap('Lone wolf')
+    const pick = (section, name) =>
+      device.evaluate(
+        `[...document.querySelectorAll('section[aria-label="${section}"] button')].find((b) => b.innerText === '${name}').click()`,
+      )
+    if (hole === 2) await pick('3-putts', 'Cal')
+    if (hole === 9) await pick('3-putts', 'Dee')
+    if (hole === 1) await pick('Flagstick', 'Ann')
+    if (hole === 6) await pick('Flagstick', 'Ben')
+    if (hole === 9) await shoot('golf-hole', '/golf', { stay: true })
+    if (hole < 17) await device.tap(`Hole ${hole + 2}`)
+  }
+  await device.tap('Payout')
+  check.equal('Golf: 18 holes, flagstick split', await device.evaluate(NETS), {
+    Ann: 600,
+    Ben: 800,
+    Cal: -300,
+    Dee: -1100,
+  })
+  await device.tap('Setup')
+  await device.tap('Everyone pays')
+  await device.tap('Payout')
+  check.equal('Golf: 18 holes, everyone pays', await device.evaluate(NETS), {
+    Ann: 450,
+    Ben: 1250,
+    Cal: -450,
+    Dee: -1250,
+  })
+  check.equal('Golf: fewest payments', await device.evaluate(PAYMENTS), [
+    'Cal pays Ann $4.50',
+    'Dee pays Ben $12.50',
+  ])
+  await shoot('golf-payout', '/golf', { stay: true })
+  await device.open(`${origin}/golf`)
+  await device.tap('Payout')
+  check.equal('Golf: the round survives a reload', (await device.evaluate(PAYMENTS)).length, 2)
+}
+
+/** Photographs a drawn scorecard, sends it, corrects it, and settles the round. */
+export async function golfScan({ device, origin, check, shoot, workDir }) {
+  await device.open('data:text/html,<main></main>')
+  const row = (cells) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`
+  await device.evaluate(
+    `document.body.innerHTML = ${JSON.stringify(
+      `<style>body{margin:0;background:#cbbf9f;padding:20px}table{background:#fdfcf4;border-collapse:collapse;font:22px "Bradley Hand",cursive;transform:rotate(-1.5deg)}td{border:1px solid #789;padding:9px 7px;text-align:center}</style><table>${[
+        ['Hole', ...range(9).map((n) => n + 1)],
+        ['Par', ...CARD.pars],
+        ...CARD.players.map((player) => [player.name, ...player.strokes]),
+      ]
+        .map(row)
+        .join('')}</table>`,
+    )}`,
+  )
+  const photo = `${workDir}/card.jpg`
+  await device.screenshot(photo)
+
+  await device.open(`${origin}/golf`)
+  await addPlayers(device, ['Ann', 'Ben', 'Cal', 'Dee'])
+  await device.tap('Remove Dee')
+  await turnOn(device, 'Skins')
+  await turnOn(device, 'Wolf')
+  await device.tap('Scan a scorecard')
+  await device.waitFor(`!!window.__named('Take or choose a photo')`)
+  const { root } = await device.page('DOM.getDocument')
+  const { nodeId } = await device.page('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: 'input[type=file]',
+  })
+  await device.page('DOM.setFileInputFiles', { nodeId, files: [photo] })
+  await device.seesText('2 numbers need a look.')
+  check.equal(
+    'Scan: names on the card match the players',
+    await device.evaluate(
+      `[...document.querySelectorAll('dialog select')].map((s) => s.selectedOptions[0].textContent)`,
+    ),
+    ['Ann', 'Ben', 'Cal'],
+  )
+  check.equal(
+    'Scan: nothing reaches the round before it is applied',
+    await device.evaluate(
+      `JSON.parse(localStorage.getItem('vr-golf-round-1')).holes.some((h) => Object.keys(h.strokes).length > 0)`,
+    ),
+    false,
+  )
+  await shoot('golf-scan', '/golf', { stay: true })
+  for (const { player, hole } of UNSURE) {
+    const { name, strokes } = CARD.players[player]
+    await device.type(`${name}, hole ${hole}, please check`, strokes[hole - 1])
+  }
+  await device.tap('Apply to the round')
+  await device.tap('Whole card')
+  await device.tap('Payout')
+  // Skins by hand: Ben wins 4 and 9, plus nothing else alone at the low score.
+  const alone = range(9).map((h) => {
+    const scores = CARD.players.map((p) => p.strokes[h])
+    const low = Math.min(...scores)
+    return scores.filter((s) => s === low).length === 1 ? scores.indexOf(low) : -1
+  })
+  const skins = [0, 1, 2].map((player) => alone.filter((winner) => winner === player).length)
+  const total = skins.reduce((sum, count) => sum + count, 0)
+  const expected = skins.map((count) => (count * 3 - total) * 100)
+  check.equal('Scan: corrected card flows into the payout', await device.evaluate(NETS), {
+    Ann: expected[0],
+    Ben: expected[1],
+    Cal: expected[2],
+  })
+}
+
+export async function poker({ device, origin, check, shoot }) {
+  await device.open(`${origin}/poker`)
+  const names = ['Ann', 'Ben', 'Cal', 'Dee']
+  await device.evaluate(`(() => {
+    const names = ${JSON.stringify(names)}
+    window.__rename = (index) => { const f = document.querySelectorAll('input[aria-label="Player name"]')[index]; f.focus(); f.select() }
+  })()`)
+  for (const [index, name] of names.entries()) {
+    await device.evaluate(`window.__rename(${index})`)
+    await device.page('Input.insertText', { text: name })
+  }
+  for (const buyIns of [1, 2, 3, 4]) {
+    void buyIns
+    await device.tap('Buy in $20')
+  }
+  await device.tap('Rebuy $20') // Ann is in for $40
+  // $100 on the table is 10,000 chips.
+  for (const [name, count] of [
+    ['Ann', 0],
+    ['Ben', 5500],
+    ['Cal', 2500],
+    ['Dee', 1900],
+  ])
+    await device.type(`Chips ${name} has at the end`, count)
+  await device.seesText('100 chips missing')
+  check.pass('Poker: a chip mismatch is called out before anyone pays')
+  await shoot('poker-mismatch', '/poker', { stay: true, scrollTo: 'Results' })
+  await device.type('Chips Dee has at the end', 2000)
+  await device.waitFor(`document.querySelectorAll('[aria-label="Payments"] li').length > 0`)
+  check.equal('Poker: rebuys settle to the cent', await device.evaluate(NETS), {
+    Ann: -4000,
+    Ben: 3500,
+    Cal: 500,
+    Dee: 0,
+  })
+  check.equal('Poker: fewest payments', await device.evaluate(PAYMENTS), [
+    'Ann pays Ben $35.00',
+    'Ann pays Cal $5.00',
+  ])
+  await shoot('poker', '/poker', { stay: true, scrollTo: 'Results' })
+}
+
+/** A 25 minute session that ends with no signal, gets a note, and syncs when the signal is back. */
+export async function focus({ device, origin, check, shoot }) {
+  await device.open(`${origin}/focus`)
+  await device.waitFor(`navigator.serviceWorker.controller !== null`)
+  await device.waitFor(
+    `caches.open('vr-1').then(async (c) => (await c.keys()).some((r) => r.url.includes('FocusPage')))`,
+  )
+  await device.tap('Start')
+  await device.waitFor(`document.title.startsWith('2')`)
+  await shoot('focus', '/focus', { stay: true })
+  await device.setOffline(true)
+  // The timer is only timestamps, so moving the start back is the same as waiting 25 minutes.
+  await device.evaluate(`(() => {
+    const timer = JSON.parse(localStorage.getItem('vr-focus-timer'))
+    localStorage.setItem('vr-focus-timer', JSON.stringify({ ...timer, startedAtMs: timer.startedAtMs - 25 * 60_000 }))
+  })()`)
+  await device.page('Page.reload')
+  await device.seesText('Focus done. Nice.')
+  check.pass('Focus: the page opens with no signal, and the session finishes by itself')
+  await device.evaluate(`document.querySelector('main textarea').focus()`)
+  await device.page('Input.insertText', { text: 'Wrote the settlement tests' })
+  await device.seesText('Saved on this device')
+  await device.setOffline(false)
+  await device.evaluate(`window.dispatchEvent(new Event('online'))`)
+  await device.waitFor(
+    `[...document.querySelectorAll('main li p span')].some((s) => s.innerText === 'Saved')`,
+    15_000,
+  )
+  const { sessions } = await device.evaluate(`fetch('/api/focus/sessions').then((r) => r.json())`)
+  check.equal(
+    'Focus: the offline session reached the server with its note',
+    sessions.map((s) => [s.kind, s.actualS, s.note]),
+    [['focus', 1500, 'Wrote the settlement tests']],
+  )
+  await shoot('focus-log', '/focus', { scrollTo: 'Log' })
+}
+
+const RESULT = `document.querySelector('dialog[open] .text-6xl')?.innerText`
+const SAVED = `/#\\d+ this week, #\\d+ all time/.test(document.querySelector('dialog[open]')?.innerText)`
+
+async function openGame(device, origin, slug, title) {
+  await device.open(`${origin}/arcade/g/${slug}`)
+  await device.waitFor(`!!document.querySelector('section[aria-label="${title}"] canvas')`)
+  await sleep(300) // the feed settles on the game
+  return (x, y) =>
+    device.evaluate(`(() => {
+      const box = document.querySelector('section[aria-label="${title}"] canvas').getBoundingClientRect()
+      return { x: box.left + box.width * ${x}, y: box.top + box.height * ${y}, bottom: box.bottom, right: box.right }
+    })()`)
+}
+
+export async function dendriteDodge({ device, origin, check, shoot }) {
+  const at = await openGame(device, origin, 'dendrite-dodge', 'Dendrite Dodge')
+  await shoot('arcade', '/arcade/g/dendrite-dodge', { stay: true })
+  const center = await at(0.5, 0.5)
+  await device.press(center)
+  await sleep(900)
+  await device.release(center)
+  await device.waitFor(SAVED)
+  check.pass(`Arcade: Dendrite Dodge plays to the end and saves (${await device.evaluate(RESULT)})`)
+  await shoot('arcade-result', '/arcade/g/dendrite-dodge', { stay: true })
+}
+
+export async function fastCharger({ device, origin, check }) {
+  const at = await openGame(device, origin, 'fast-charger', 'The Fast Charger')
+  const button = await at(0.5, 0.5)
+  await device.tapAt(button)
+  await sleep(1000)
+  await device.tapAt(button)
+  await device.waitFor(SAVED)
+  check.pass(
+    `Arcade: The Fast Charger plays to the end and saves (${await device.evaluate(RESULT)})`,
+  )
+}
+
+export async function lithiumPlating({ device, origin, check }) {
+  await device.resize({ width: 1280, height: 860, isPhone: false })
+  const at = await openGame(device, origin, 'lithium-plating', 'Lithium Plating')
+  const { bottom } = await at(0, 0)
+  check.equal('Arcade: Lithium Plating fits on a laptop screen', bottom <= 860, true)
+  for (let drop = 0; drop < 60 && !(await device.evaluate(RESULT)); drop += 1) {
+    await device.key(' ', 'Space')
+    await sleep(160)
+  }
+  await device.waitFor(SAVED)
+  check.pass(
+    `Arcade: Lithium Plating plays to the end and saves (${await device.evaluate(RESULT)})`,
+  )
+}
+
+/** Reads the board from the running game, finds a path, and taps it into place. */
+function pipeTaps() {
+  const canvas = document.querySelector('section[aria-label="Ion Flow"] canvas')
+  const fiberKey = Object.keys(canvas).find((key) => key.startsWith('__reactFiber'))
+  let grid = null
+  for (let fiber = canvas[fiberKey]; fiber && !grid; fiber = fiber.return)
+    for (let hook = fiber.memoizedState; hook && typeof hook === 'object'; hook = hook.next) {
+      const value = hook.memoizedState?.current
+      if (Array.isArray(value) && value.length === 5 && value[0]?.[0]?.type) grid = value
+    }
+  const BASE = { straight: [1, 3], corner: [0, 1], t: [0, 1, 3], cross: [0, 1, 2, 3] }
+  const MOVE = [
+    [-1, 0],
+    [0, 1],
+    [1, 0],
+    [0, -1],
+  ]
+  const turnsFor = (tile, a, b) =>
+    [0, 1, 2, 3].find((turn) => {
+      const open = BASE[tile.type].map((d) => (d + tile.rotation + turn) % 4)
+      return open.includes(a) && open.includes(b)
+    })
+  const seen = new Set()
+  const walk = (r, c, from) => {
+    const key = `${r},${c}`
+    if (r < 0 || c < 0 || r > 4 || c > 4 || seen.has(key)) return null
+    seen.add(key)
+    for (const to of [1, 0, 2, 3]) {
+      if (to === from) continue
+      const turns = turnsFor(grid[r][c], from, to)
+      if (turns === undefined) continue
+      if (r === 2 && c === 4 && to === 1) return [[r, c, turns]]
+      const rest = walk(r + MOVE[to][0], c + MOVE[to][1], (to + 2) % 4)
+      if (rest) return [[r, c, turns], ...rest]
+    }
+    seen.delete(key)
+    return null
+  }
+  return walk(2, 0, 3)
+}
+
+export async function electrolyteFlow({ device, origin, check }) {
+  let taps = null
+  let at = null
+  // Skips boards with no answer, and lucky ones: under a second is refused on purpose.
+  for (
+    let tries = 0;
+    tries < 12 && !(taps?.reduce((sum, [, , turns]) => sum + turns, 0) >= 6);
+    tries += 1
+  ) {
+    at = await openGame(device, origin, 'electrolyte-flow', 'Ion Flow')
+    taps = await device.evaluate(`(${pipeTaps})()`)
+  }
+  await sleep(200)
+  let isFirst = true
+  for (const [row, col, turns] of taps) {
+    for (const turn of range(turns)) {
+      void turn
+      await device.tapAt(await at((50 + col * 100 + 50) / 600, (50 + row * 100 + 50) / 600))
+      await sleep(isFirst ? 1100 : 260) // a board solved in under a second is refused
+      isFirst = false
+    }
+  }
+  await device.waitFor(`!!(${RESULT})`)
+  const isSaved = await device.waitFor(SAVED, 4000).catch(() => false)
+  check.equal(
+    `Arcade: Ion Flow is solved and saves (${await device.evaluate(RESULT)}, ${taps.length} tiles)`,
+    isSaved,
+    true,
+  )
+}
+
+export async function forgedScore({ device, origin, check, shoot }) {
+  await device.open(`${origin}/arcade`)
+  const post = `(path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }))`
+  const attempts = await device.evaluate(`(async () => {
+    const post = ${post}
+    const ticket = (await post('/api/arcade/plays', { gameId: 'dendrite-dodge' })).body
+    const tooFast = await post('/api/arcade/scores', { ...ticket, result: { score: 500, durationMs: 500000 } })
+    const again = await post('/api/arcade/scores', { ...ticket, result: { score: 1, durationMs: 10 } })
+    const madeUp = await post('/api/arcade/scores', { playId: 1, nonce: 'made-up', result: { score: 500, durationMs: 1 } })
+    const board = await fetch('/api/arcade/leaderboard?game=dendrite-dodge&scope=week').then((r) => r.json())
+    return { statuses: [tooFast.status, again.status, madeUp.status], hasFake: board.rows.some((row) => row.score >= 500) }
+  })()`)
+  check.equal(
+    'Arcade: forged, repeated and made-up scores are refused',
+    [attempts.statuses.every((status) => status >= 400 && status < 500), attempts.hasFake],
+    [true, false],
+  )
+  await shoot('leaderboards', '/arcade/leaderboard')
+}
+
+export async function forge({ device, origin, check, shoot }) {
+  await device.open(`${origin}/arcade/forge`)
+  await device.type('Your game idea', 'Stack battery cells as high as you can')
+  await shoot('forge', '/arcade/forge', { stay: true })
+  await device.tap('Build it')
+  await device.seesText('lines so far')
+  await shoot('forge-building', '/arcade/forge', { stay: true, isOnePicture: true })
+  await device.waitFor(`/^\\/arcade\\/forge\\/.+/.test(location.pathname)`, 20_000)
+  await device.waitFor(`!!document.querySelector('iframe')`)
+  await sleep(700)
+  const middle = await device.evaluate(`window.__center(document.querySelector('iframe'))`)
+  for (let tap = 0; tap < 60 && !(await device.evaluate(RESULT)); tap += 1) {
+    await device.tapAt(middle)
+    if (tap === 1) await shoot('forge-game', null, { stay: true })
+    await sleep(330)
+  }
+  await device.waitFor(SAVED)
+  check.pass(
+    `Forge: a sentence becomes a game that plays and saves (${await device.evaluate(RESULT)})`,
+  )
+}
+
+export async function hostileForge({ device, origin, check, canary, addForgeGame }) {
+  const code = readFileSync(new URL('./hostile-game.js', import.meta.url), 'utf8')
+  const publicId = await addForgeGame(code.replaceAll('CANARY', canary.url))
+  await device.page('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.setItem('secret', 'x'); window.addEventListener('message', (e) => { if (e.data?.type === 'hostile-report') window.__report = e.data.report })`,
+  })
+  const address = `${origin}/arcade/forge/${publicId}`
+  await device.open(address)
+  const report = await device.waitFor(`window.__report`)
+  await sleep(1200) // time for the last escape, sending its own frame elsewhere
+  const escaped = Object.entries(report).filter(([, outcome]) => outcome.startsWith('GOT'))
+  check.equal(
+    `Sandbox: a hostile game got none of ${Object.keys(report).length} things it tried`,
+    escaped,
+    [],
+  )
+  check.equal('Sandbox: nothing left the browser', canary.hits, [])
+  check.equal(
+    'Sandbox: the page around the game did not move',
+    await device.evaluate('location.href'),
+    address,
+  )
+  device.problems.length = 0 // blocked attempts are logged as errors, which is the point
+}
+
+export async function welcome({ device, origin, check, shoot }) {
+  await device.open(`${origin}/`)
+  await device.seesText('Hi. You are')
+  const nameOf = `document.querySelector('header button').innerText.split('\\n').at(-1)`
+  const name = await device.evaluate(nameOf)
+  check.equal('Welcome: a new device gets a neighborhood name', name.length > 2, true)
+  await device.open(`${origin}/`)
+  await device.seesText(`Hi. You are ${name}.`) // still the same visit (DEC-002)
+  check.pass('Welcome: the same device keeps its name')
+  check.equal(
+    'Welcome: light is the default, even on a dark phone',
+    await device.evaluate(`document.documentElement.dataset.theme`),
+    'light',
+  )
+  await device.open(`${origin}/about`)
+  await shoot('about', '/about')
+}

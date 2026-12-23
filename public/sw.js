@@ -20,7 +20,8 @@ async function pageFirst(request) {
 
 async function savedFirst(request) {
   const cache = await caches.open(CACHE)
-  const saved = await cache.match(request)
+  // These files never change, so headers that ask for separate copies per caller do not matter.
+  const saved = await cache.match(request, { ignoreVary: true })
   if (saved) return saved
   const response = await fetch(request)
   if (response.ok) await cache.put(request, response.clone())

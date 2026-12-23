@@ -235,7 +235,7 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
       ctx.font = "bold 12px sans-serif";
       ctx.fillStyle = MUTED;
       ctx.textAlign = "center";
-      ctx.fillText("▲ CHARGING — STOP AT 80.0%", CANVAS_W / 2, barY - 55);
+      ctx.fillText("▲ CHARGING, STOP AT 80.0%", CANVAS_W / 2, barY - 55);
       ctx.restore();
     }
 

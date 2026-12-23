@@ -36,3 +36,15 @@ Golden tests run the original payout code beside the port. A browser script walk
 themes and two sizes, attacks the sandbox, and takes the showcase screenshots.
 
 ## Progress
+
+**2026-12-22, all phases built.**
+
+- Phases 0 to 2: `shared/` and `api/` with tests. The golf port matches the original code to the cent on
+  3,000 random rounds.
+- Phases 3 to 6: every page. Checked in light and dark, at 390px and 1280px.
+- Phase 7: `npm run showcase` plays the site in Chrome. Real problems it found, now fixed:
+  - Reloading with no signal failed after the first visit, because the page itself was never saved.
+  - Saved script files were not found offline, because of a `Vary` header.
+  - The chosen tab was almost invisible in dark mode.
+- Not built: automatic retry when a finished Forge game fails to start, share pictures for each game,
+  and a script to promote a Forge game to the main arcade.

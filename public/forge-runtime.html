@@ -39,6 +39,10 @@
         let isReady = false
         let lastMs = 0
 
+        // The one network door this page's policy does not cover in every browser.
+        delete window.RTCPeerConnection
+        delete window.webkitRTCPeerConnection
+
         const wc = Object.freeze({
           size: SIZE,
           random: Math.random.bind(Math),

@@ -2,22 +2,30 @@
 
 ## Current state (2026-12-22)
 
-- Planning only. No application code yet.
-- Plan: `docs/01-AUDIT.md`, `docs/02-ARCHITECTURE.md`, `docs/03-BUILD-PLAN.md`, `docs/mockups.html`.
-- Decisions made since the plan (week of year, light theme, no legacy scores, odds, Flagstick,
-  hole-by-hole Wolf, Poker) are in `DECISIONS.md` DEC-004 to DEC-010 and override `docs/`.
-- Kickoff prompt for the build: `docs/KICKOFF-PROMPT.md`.
+- The whole site is built and runs locally: `npm install`, `npm run dev`, <http://localhost:5173>.
+- Tour, test results and deployment checklist: `docs/SHOWCASE.md`.
+- Decisions made during the build: `DECISIONS.md` DEC-014 to DEC-023.
+- Everything is committed on `main` in a new local git repository. Nothing has been pushed or deployed.
 
-## Open items (do not block the build)
+## Not proven yet
 
-1. **About page content:** bio text and the Life Wisdom quotes. Build with clearly marked
-   placeholders in one content file.
-2. **Deployment:** victorranu.com DNS, Vercel project, Turso database, and rotating the old
-   world-circuit Turso token. The build runs fully locally first (DEC-012); deploying needs Victor.
+- **Real Claude calls.** No API key was available. Forge and scanning were tested against a scripted
+  stand-in that speaks the same format. Try three Forge ideas and one real scorecard photo first.
+- **Real phones.** Checked in Chrome at phone size, not on an iPhone or in Safari.
+- **Turso and Vercel.** Only the local database file and local server have been used.
 
-Resolved 2026-12-22: Flagstick funding is a per-round setting, payouts to the cent (DEC-008);
-Wolf points are editable in the app (DEC-009); weeks never split across New Year (DEC-004).
+## Needs Victor
+
+1. **Hosting approval, before anything goes online.** First step in the checklist.
+2. **About page words:** bio and quotes in `src/apps/about/content/about.ts`. Placeholders are marked.
+3. **Wolf points:** the defaults are a common set (DEC-018). Confirm they match the group's rules.
+4. **Git email:** the new repository uses the name and email from the `payout` repository.
+
+## Not built
+
+Automatic retry when a finished Forge game fails to start, share pictures for each game, and a script
+to promote a Forge game to the main arcade.
 
 ## Next step
 
-Run `docs/KICKOFF-PROMPT.md` in Claude Code. It builds every phase end to end (DEC-012).
+Add an API key to `.env.local`, then try Forge and a scorecard scan with real answers.

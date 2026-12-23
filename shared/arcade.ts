@@ -78,7 +78,7 @@ export function rejectReason(
 ): string | null {
   const { score, tiebreak, durationMs } = result
   if (!Number.isFinite(score) || score < rules.scoreMin || score > rules.scoreMax) {
-    return 'That score is outside what this game can produce.'
+    return 'That score is outside the range this game accepts, so it was not saved.'
   }
   if (rules.isWholeNumber && !Number.isInteger(score)) return 'That score is not a whole number.'
   if (rules.tiebreakDirection && !(tiebreak !== undefined && tiebreak >= 0 && tiebreak <= 100)) {

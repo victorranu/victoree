@@ -129,3 +129,65 @@ libSQL file stands in for Turso, and Forge and scorecard scanning work when an A
 Poker and Flagstick settle to the cent. Snake keeps its current whole-dollar rule (it is ported
 behavior covered by golden tests); a setting may offer cents for Snake too, defaulting to the old
 behavior.
+
+### DEC-014 · 2026-12-22 · One command runs everything
+
+`npm run dev` runs the `api/` functions inside Vite (`scripts/local-server.ts`), so the site needs no
+Vercel account to run. `npm run preview` serves the real build with the headers from `vercel.json`.
+Server settings come only from `.env.local`. An Anthropic key in the shell is ignored on purpose, so
+another tool's key is never spent by accident.
+
+### DEC-015 · 2026-12-22 · Data model is smaller than docs/02
+
+No `games`, `weekly_champions` or `golf_rounds` tables. Score rules live in `shared/arcade.ts`. Last
+week's winners are a query. Golf rounds and poker games stay on the device. AI spending has its own
+table, `ai_usage`, so failed calls count toward the cap.
+
+### DEC-016 · 2026-12-22 · Claude is called with plain fetch
+
+One thin wrapper, `api/_lib/claude.ts`, instead of the SDK, to keep the dependency list to the four in
+CLAUDE.md. Haiku 5.5 plans a Forge game, Sonnet 5.6 writes it, Opus 5.6 reads scorecards. Spending
+stops at $10 a month unless `AI_MONTHLY_CAP_USD` says otherwise. The money is reserved before the
+call, so many requests at once cannot pass the cap.
+
+### DEC-017 · 2026-12-22 · Sandbox layers for Forge
+
+The wall is the sandboxed frame plus its own policy (no network, no storage, no parent). The main
+page's `frame-src 'self'` stops a game from sending its own frame elsewhere. WebRTC is removed before
+the game loads, because the policy does not cover it in every browser. The code check before saving
+is only a second fence. `npm run showcase` attacks all of this on every run.
+
+### DEC-018 · 2026-12-22 · Wolf defaults
+
+Points for each player on the winning side: team win 2, others beat the team 3, lone win 4, others
+beat a lone wolf 1, blind win 6, others beat a blind wolf 2, tie 0. All editable (DEC-009). These are
+a common set, not Victor's house rules. Change `DEFAULT_WOLF_POINTS` if the group plays differently.
+
+### DEC-019 · 2026-12-22 · Fewest payments
+
+`settle()` keeps the old app's method and order, and also searches for groups that settle among
+themselves (up to 14 players). It uses the search only when that takes fewer payments.
+
+### DEC-020 · 2026-12-22 · Arcade limits
+
+- An Ion Flow time under 1.0 second is not saved. A lucky one-tap board would hold the record forever.
+- A Forge game is listed only after someone finishes it once, so broken ones stay out of sight.
+- Three long dashes in the ported games' on-screen text were replaced (U13). Nothing else in
+  `src/apps/arcade/games/` changed.
+
+### DEC-021 · 2026-12-22 · Design choices
+
+System fonts, so nothing loads. Phone tabs are Home, Arcade, Golf, Poker and Focus. Odds and About are
+one tap from Home and from the neighborhood name, which also holds the theme switch. Poker chip value
+is set as "every $X gets you Y chips". A 50% chance shows -100, from the DEC-007 formula, not the +100
+in docs/02.
+
+### DEC-022 · 2026-12-22 · Works offline after the first visit
+
+A small service worker saves the page and the Golf, Poker, Focus and Odds code. It never saves `/api`
+answers or the Forge sandbox page. The Focus log is written to the device first, then synced.
+
+### DEC-023 · 2026-12-22 · Browser tests without a new dependency
+
+`scripts/showcase.mjs` drives the installed Google Chrome over its debugging protocol. Playwright would
+do more, but it needs a dependency approval and this covers the definition of done.

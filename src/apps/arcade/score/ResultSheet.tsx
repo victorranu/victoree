@@ -46,11 +46,11 @@ export function ResultSheet({
         </div>
       )}
       <div className="mb-6 grid grid-cols-2 gap-3">
-        <Button autoFocus onClick={onAgain}>
+        <Button data-focus-first onClick={onAgain}>
           Play again
         </Button>
         <ShareButton
-          label="Challenge a friend"
+          label="Challenge"
           text={`I got ${text.score} in ${gameTitle}. Beat that.`}
           url={window.location.origin + sharePath}
           className="px-3"

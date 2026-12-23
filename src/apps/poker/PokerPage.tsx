@@ -74,12 +74,12 @@ function PlayerRow({
           {formatCents(buyInCents).replace(/\.00$/, '')}
         </Button>
         <label className="ml-auto flex items-center gap-2 text-[15px] text-muted">
-          Chips at the end
+          Chips left
           <CountField
             label={`Chips ${name} has at the end`}
             value={chipsOut}
             onChange={(next) => onChange({ ...player, chipsOut: next })}
-            className={`${FIELD} w-24! text-right font-semibold`}
+            className={`${FIELD} w-22! text-right font-semibold`}
           />
         </label>
       </div>
