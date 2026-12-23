@@ -1,0 +1,131 @@
+# Decisions
+
+Format: number, date, decision, why, alternatives rejected (U6.3). Newer decisions override
+older ones and override anything in `docs/`.
+
+---
+
+### DEC-001 · 2026-12-04 · One app, one Vercel project, Turso
+
+Vite + React 19 + TS + Tailwind v4 + react-router SPA, Vercel Functions for `api/`, Turso for data.
+**Why:** both source apps already use React + Vite on Vercel; world-circuit already moved to Turso.
+**Rejected:** Next.js (no SSR need), Astro islands (too much shared client state), separate apps
+behind subpaths (two design systems).
+
+### DEC-002 · 2026-12-04 · Anonymous device identity
+
+Server-issued 128-bit token, stored hashed, sent as an HttpOnly cookie with a localStorage mirror.
+Each device gets a permanent Bay Area neighborhood moniker (least-used name, then "Mission 2").
+A visit is a request after 30 minutes of inactivity.
+**Why:** no logins; the cookie survives Safari's 7-day script-storage purge.
+**Rejected:** localStorage only (Safari purge), fingerprinting (privacy).
+
+### DEC-003 · 2026-12-04 · Integer ids internally
+
+`INTEGER PRIMARY KEY` for internal ids; never used as a credential. Random token for identity,
+random `public_id` for shareable Forge games, client UUID for offline Focus sync.
+**Why:** compact indexes, fewer Turso rows read, no realistic overflow risk (64-bit).
+**Rejected:** TEXT UUIDs everywhere (bigger indexes, no benefit at this scale).
+
+### DEC-004 · 2026-12-22 · Week number is the week of the calendar year
+
+Supersedes the "weeks since launch" design in `docs/02-ARCHITECTURE.md` §5.
+
+- Weeks run **Sunday 00:00 to Saturday 23:59, America/Los_Angeles**.
+- **Week 1 is the Sunday-to-Saturday week that contains January 1.** Weeks are never split, so a
+  week that crosses New Year belongs to the new year.
+- Stored as `week_key = week_year * 100 + week_no` (for example `202652`). Display "Week 52".
+  All-time rows display "Week 52 · 2026".
+- Computed on Pacific calendar dates (not milliseconds) so DST cannot misfile a row.
+
+Test cases for `shared/week.ts` (checked):
+
+| Pacific date | Day | week_key |
+| --- | --- | --- |
+| 2026-12-22 | Tue | 202652 |
+| 2026-12-26 | Sat | 202652 |
+| 2026-12-27 | Sun | 202701 |
+| 2027-01-01 | Fri | 202701 |
+| 2027-01-03 | Sun | 202702 |
+| 2027-03-14 | Sun (DST starts) | 202712 |
+| 2027-12-25 | Sat | 202752 |
+| 2027-12-26 | Sun | 202801 |
+
+**Why:** Victor's call; reads naturally ("Week 52") and still flips every Sunday.
+**Rejected:** ISO 8601 weeks (start Monday), weeks since launch.
+
+### DEC-005 · 2026-12-22 · No legacy scores
+
+Scores from bttxenergy.com are **not** carried over. Leaderboards start empty. Drop the legacy
+import step and the `legacy` origin from the plan. (Still rotate the old Turso token; see
+`docs/01-AUDIT.md`.)
+
+### DEC-006 · 2026-12-22 · Light by default, dark mode opt-in
+
+White background is the default for everyone. A theme switch offers Light, Dark, and Match
+system; the choice is remembered per device. Arcade game boards keep their own dark canvas in
+both themes (they read as screens). Supersedes the dark palette in `docs/02-ARCHITECTURE.md` §14
+and the look of `docs/mockups.html` (layouts there still apply).
+
+### DEC-007 · 2026-12-22 · Odds are built around contract price
+
+Primary input is **price per $1 contract** (cents), which equals implied probability. Example to
+use as the first test: 20¢ (20%) → American **+400**, decimal **5.00**, fractional **4:1**; risk
+$10.00 to win $40.00 profit, $50.00 total payout. Formulas: p ≥ 0.5 → −100·p/(1−p); p < 0.5 →
++100·(1−p)/p; decimal = 1/p; fractional = (1−p)/p reduced. All fields linked; a stake field
+shows profit and total payout.
+
+### DEC-008 · 2026-12-22 (revised) · Flagstick rules
+
+Every time a player's ball lands **within one flagstick length of the hole on its first shot
+onto the green**, one unit ($1 by default, editable) goes in the pot. The pot keeps growing all
+round. **The last player to do it wins the whole pot.**
+
+Funding is a **setting in the app**, chosen per round:
+- **Split:** each unit is paid in equal shares by all players (winner's net = pot minus their own share).
+- **Everyone pays:** each time someone qualifies, every player puts in one unit.
+
+Payouts are exact to the cent, **not** rounded to whole dollars. Shares that do not divide evenly
+are kept in integer cents with the leftover cents assigned deterministically (for example to the
+players earliest in tee order) so the ledger always sums to exactly zero.
+
+### DEC-009 · 2026-12-22 (revised) · Wolf is tracked hole by hole, points set in the app
+
+The app records, for each hole: who is the wolf (rotating tee order, editable), the wolf's choice
+(partner, lone wolf, or blind wolf), and who won the hole (from strokes, with manual override).
+**Point values are editable in the app** (partner team win, opponents beat the team, lone wolf
+win, lone wolf loss, blind wolf win, blind wolf loss, and ties), saved with the round and
+remembered as the device's default for the next round. Ship sensible defaults and show them
+plainly. Who is wolf on the last holes (keep rotating, or the player furthest behind) is also a
+setting. Payout keeps the existing formula: points minus the group average, times unit price.
+
+### DEC-010 · 2026-12-22 · Poker cash game payout
+
+New app. Players buy in (with any number of rebuys), cash out a chip count at the end, at a set
+chip-to-dollar rate. Net = cash-out value minus total buy-ins. If chips out do not equal chips
+in, show the difference and make the host resolve it before settling. Settles through the same
+`settle()` as golf.
+
+### DEC-011 · 2026-12-04 · Ported code
+
+Record each port here with source repo and commit:
+- world-circuit @ `9363033` (games, registry, feed, constitution)
+- payout @ `0515381` (wolf/skins/snake math, `calculateTransactions`)
+
+### DEC-012 · 2026-12-22 · Build end to end in one run
+
+Victor wants Claude Code to build the whole site end to end and show him the finished product.
+For this build, the per-phase approval in U12.2 is waived: Claude Code writes its plan to
+`docs/BUILD-LOG.md`, then proceeds through every phase without stopping for approval. It stops
+only for (a) credentials or accounts it cannot create itself, asked for once, all together, at the
+start; and (b) anything destructive or irreversible outside this folder (deploying to production,
+changing DNS). Every other open choice is decided with good judgment and recorded here.
+The finished product must run fully on Victor's machine without any cloud account: a local
+libSQL file stands in for Turso, and Forge and scorecard scanning work when an Anthropic key is in
+`.env.local` and explain themselves gracefully when it is not.
+
+### DEC-013 · 2026-12-22 · Money is exact to the cent everywhere new
+
+Poker and Flagstick settle to the cent. Snake keeps its current whole-dollar rule (it is ported
+behavior covered by golden tests); a setting may offer cents for Snake too, defaulting to the old
+behavior.

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Forge game</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0f1117; overflow: hidden; }
+      canvas { display: block; width: 100vmin; height: 100vmin; margin: auto; touch-action: none; }
+    </style>
+  </head>
+  <body>
+    <canvas width="600" height="600"></canvas>
+    <script>
+      // Runs one Forge game. This page is served with no network access and an origin of its own, so a
+      // game can only draw and send messages. The page that embeds it checks every message.
+      ;(function () {
+        const SIZE = 600
+        const MAX_STEP_S = 0.05
+        const canvas = document.querySelector('canvas')
+        const ctx = canvas.getContext('2d')
+        const embedder = window.parent
+        const post = (message) => embedder.postMessage(message, '*')
+        let makeGame = null
+        let game = null
+        let isOver = false
+        let isPaused = false
+        let isReady = false
+        let lastMs = 0
+
+        const wc = Object.freeze({
+          size: SIZE,
+          random: Math.random.bind(Math),
+          gameOver(score) {
+            if (isOver) return
+            isOver = true
+            post({ type: 'over', score: Number(score) })
+          },
+        })
+
+        function fail(error) {
+          isOver = true
+          post({ type: 'error', message: String((error && error.message) || error).slice(0, 300) })
+        }
+
+        function start() {
+          isOver = false
+          lastMs = 0
+          game = makeGame(wc)
+        }
+
+        function frame(nowMs) {
+          requestAnimationFrame(frame)
+          if (!game || isPaused) {
+            lastMs = 0
+            return
+          }
+          try {
+            const dt = lastMs === 0 ? 0 : Math.min(MAX_STEP_S, (nowMs - lastMs) / 1000)
+            lastMs = nowMs
+            if (!isOver) game.update(dt)
+            ctx.save()
+            game.draw(ctx)
+            ctx.restore()
+            if (!isReady) {
+              isReady = true
+              post({ type: 'ready' })
+            }
+          } catch (error) {
+            game = null
+            fail(error)
+          }
+        }
+
+        function pointer(name) {
+          return (event) => {
+            event.preventDefault()
+            if (!game || isOver || isPaused || typeof game[name] !== 'function') return
+            if (name === 'down') {
+              canvas.setPointerCapture(event.pointerId)
+              post({ type: 'press' })
+            }
+            const box = canvas.getBoundingClientRect()
+            const scale = SIZE / box.width
+            try {
+              game[name]((event.clientX - box.left) * scale, (event.clientY - box.top) * scale)
+            } catch (error) {
+              game = null
+              fail(error)
+            }
+          }
+        }
+        canvas.addEventListener('pointerdown', pointer('down'))
+        canvas.addEventListener('pointermove', pointer('move'))
+        canvas.addEventListener('pointerup', pointer('up'))
+
+        window.addEventListener('error', (event) => fail(event.message))
+        window.addEventListener('message', (event) => {
+          if (event.source !== embedder) return
+          const { type } = event.data
+          if (type === 'load' && !makeGame) {
+            const script = document.createElement('script')
+            script.textContent = event.data.code + '\n;window.__createGame = createGame'
+            document.body.append(script)
+            makeGame = window.__createGame
+            if (typeof makeGame !== 'function') return fail('The game did not load')
+            try {
+              start()
+            } catch (error) {
+              fail(error)
+            }
+          }
+          if (type === 'restart' && makeGame) start()
+          if (type === 'pause') isPaused = event.data.isPaused
+        })
+        requestAnimationFrame(frame)
+        post({ type: 'boot' })
+      })()
+    </script>
+  </body>
+</html>

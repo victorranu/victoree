@@ -1,0 +1,114 @@
+/** Betting odds, built around the price of a $1 contract (DEC-007). Exact fractions throughout. */
+
+/** Probability as a whole-number fraction, strictly between 0 and 1. */
+export interface Probability {
+  num: number
+  den: number
+}
+
+export type OddsField = 'price' | 'percent' | 'american' | 'decimal' | 'fractional'
+
+const MAX_DECIMAL_PLACES = 6
+/** Fractional odds with a bigger denominator than this are shown as the nearest simple fraction. */
+const MAX_FRACTION_DENOMINATOR = 100
+
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b)
+}
+
+function probability(num: number, den: number): Probability | null {
+  if (!Number.isSafeInteger(num) || !Number.isSafeInteger(den)) return null
+  if (num <= 0 || num >= den) return null
+  const divisor = gcd(num, den)
+  return { num: num / divisor, den: den / divisor }
+}
+
+function parseDecimal(text: string): { num: number; den: number } | null {
+  const match = /^(\d*)(?:\.(\d*))?$/.exec(text)
+  if (!match || (!match[1] && !match[2])) return null
+  const decimals = (match[2] ?? '').slice(0, MAX_DECIMAL_PLACES)
+  return { num: Number(match[1] + decimals), den: 10 ** decimals.length }
+}
+
+function parseAmerican(text: string): Probability | null {
+  const match = /^([+\-−]?)(.+)$/.exec(text)
+  const amount = match && parseDecimal(match[2])
+  if (!match || !amount || amount.num < 100 * amount.den) return null
+  const hundred = 100 * amount.den
+  const isFavorite = match[1] === '-' || match[1] === '−'
+  return probability(isFavorite ? amount.num : hundred, amount.num + hundred)
+}
+
+function parseFractional(text: string): Probability | null {
+  const [left, right, extra] = text.split(/[:/]/)
+  const win = parseDecimal(left)
+  const risk = right === undefined ? { num: 1, den: 1 } : parseDecimal(right)
+  if (!win || !risk || extra !== undefined) return null
+  const winPart = win.num * risk.den
+  const riskPart = risk.num * win.den
+  return probability(riskPart, winPart + riskPart)
+}
+
+/**
+ * Reads what was typed in one field. Returns null while the text is not a usable value.
+ * Price is in cents per $1 contract, so 20 and 20¢ both mean 20%.
+ */
+export function parseOdds(field: OddsField, raw: string): Probability | null {
+  const text = raw.replace(/[\s,%¢$]/g, '')
+  if (text === '') return null
+  if (field === 'american') return parseAmerican(text)
+  if (field === 'fractional') return parseFractional(text)
+  const value = parseDecimal(text)
+  if (!value) return null
+  if (field === 'decimal') return value.num === 0 ? null : probability(value.den, value.num)
+  return probability(value.num, value.den * 100)
+}
+
+function trimZeros(value: number, places: number): string {
+  return String(Number(value.toFixed(places)))
+}
+
+/** The nearest fraction with a small denominator, using continued fractions. */
+function simplify(num: number, den: number): { num: number; den: number; isExact: boolean } {
+  let [prevNum, prevDen, bestNum, bestDen] = [0, 1, 1, 0]
+  let [n, d] = [num, den]
+  while (d !== 0) {
+    const whole = Math.floor(n / d)
+    const nextDen = whole * bestDen + prevDen
+    if (nextDen > MAX_FRACTION_DENOMINATOR) break
+    ;[prevNum, bestNum] = [bestNum, whole * bestNum + prevNum]
+    ;[prevDen, bestDen] = [bestDen, nextDen]
+    ;[n, d] = [d, n - whole * d]
+  }
+  return { num: bestNum, den: bestDen, isExact: d === 0 }
+}
+
+/** Text for every field. A leading "≈" marks fractional odds that had to be rounded. */
+export function formatOdds(p: Probability): Record<OddsField, string> {
+  const lose = p.den - p.num
+  const percent = trimZeros((p.num / p.den) * 100, 2)
+  const isFavorite = p.num >= lose
+  const american = Math.round(isFavorite ? (100 * p.num) / lose : (100 * lose) / p.num)
+  const fraction = simplify(lose, p.num)
+  // Very long shots would simplify to 0 on one side, so fall back to "to 1".
+  const fractional =
+    fraction.num === 0
+      ? `1:${trimZeros(p.num / lose, 0)}`
+      : `${fraction.isExact ? '' : '≈'}${fraction.num}:${fraction.den}`
+  return {
+    price: percent,
+    percent,
+    american: `${isFavorite ? '−' : '+'}${american}`,
+    decimal: (p.den / p.num).toFixed(2),
+    fractional,
+  }
+}
+
+/** What a stake wins, in cents. */
+export function payout(
+  p: Probability,
+  stakeCents: number,
+): { profitCents: number; totalCents: number } {
+  const profitCents = Math.round((stakeCents * (p.den - p.num)) / p.num)
+  return { profitCents, totalCents: profitCents + stakeCents }
+}

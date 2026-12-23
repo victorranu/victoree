@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victorranu.com · UI/UX mockups</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/500.css">
+<style>
+:root{
+  --bg:#0c0e13; --surface:#141720; --surface-2:#1b1f2b; --line:#262b3a;
+  --text:#ecebe6; --muted:#8b90a0;
+  --arcade:#4f8cff; --focus:#ff6b57; --golf:#3ccf7a; --odds:#f5b83d; --about:#b79cff;
+  --display:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#07080b;color:var(--text);font-family:var(--body);font-size:14px;line-height:1.45}
+.doc{max-width:1180px;margin:0 auto;padding:32px 20px 80px}
+.doc>header h1{font-family:var(--display);font-size:34px;letter-spacing:-.02em;margin:0 0 6px}
+.doc>header p{color:var(--muted);margin:0;max-width:720px}
+section.block{margin-top:56px}
+section.block>h2{font-family:var(--display);font-size:22px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+section.block>h2 .dot{width:10px;height:10px;border-radius:50%}
+section.block>p.lede{color:var(--muted);margin:0 0 20px;max-width:760px}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.cap{font-size:12px;color:var(--muted);margin-top:10px;max-width:300px}
+.cap b{color:var(--text);font-weight:600}
+
+/* phone frame */
+.phone{width:300px;height:620px;border-radius:38px;background:var(--bg);border:8px solid #1f222b;
+  box-shadow:0 0 0 1px #2c303b,0 30px 60px -20px #000;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.notch{height:22px;flex:none}
+.topbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--line)}
+.logo{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:-.02em}
+.logo i{font-style:normal;color:var(--arcade)}
+.chips{display:flex;gap:6px}
+.chip{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
+.chip.hood::before{content:"◎ ";color:var(--golf)}
+.screen{flex:1;overflow:hidden;padding:12px;display:flex;flex-direction:column;gap:10px}
+.tabbar{height:54px;flex:none;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);background:#0e1016}
+.tabbar span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9px;color:var(--muted)}
+.tabbar span::before{content:"";width:18px;height:18px;border-radius:6px;background:var(--surface-2)}
+.tabbar span.on{color:var(--text)}
+.tabbar span.on::before{background:var(--c,var(--arcade))}
+
+/* shared atoms */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.h{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:9px 12px;font-weight:600;font-size:12px;background:var(--surface-2);border:1px solid var(--line)}
+.btn.primary{background:var(--c,var(--arcade));border-color:transparent;color:#0c0e13}
+.seg{display:flex;background:var(--surface-2);border-radius:9px;padding:3px;gap:3px}
+.seg span{flex:1;text-align:center;font-size:11px;padding:5px 0;border-radius:7px;color:var(--muted)}
+.seg span.on{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+table.lb{width:100%;border-collapse:collapse;font-size:11px}
+table.lb th{color:var(--muted);font-weight:500;text-align:left;padding:4px 2px;border-bottom:1px solid var(--line)}
+table.lb td{padding:6px 2px;border-bottom:1px solid #1d2130}
+table.lb td.n{font-family:var(--mono);text-align:right}
+table.lb tr.me td{color:var(--arcade)}
+.toggle{width:34px;height:20px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--muted)}
+.toggle.on{background:var(--golf);border-color:transparent}
+.toggle.on::after{left:16px;background:#0c0e13}
+.field{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px}
+.label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+
+/* desktop frame */
+.desktop{width:100%;max-width:1100px;aspect-ratio:16/9.6;border-radius:14px;border:1px solid #2c303b;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 60px -25px #000}
+.chrome{height:30px;flex:none;background:#15171d;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--line)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#2c303b}
+.chrome .url{margin-left:16px;font-family:var(--mono);font-size:11px;color:var(--muted);background:#0e1016;padding:3px 12px;border-radius:6px}
+.dk{flex:1;display:flex;min-height:0}
+.side{width:200px;flex:none;border-right:1px solid var(--line);background:#0f1117;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.side .nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--muted)}
+.side .nav::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.side .nav.on{background:var(--surface-2);color:var(--text)}
+.side .who{margin-top:auto;padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:12px}
+.main{flex:1;padding:26px 30px;overflow:hidden;display:flex;flex-direction:column;gap:18px}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.app{border-radius:14px;padding:14px;background:var(--surface);border:1px solid var(--line);position:relative;overflow:hidden}
+.app::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
+.app .t{font-family:var(--display);font-weight:700;font-size:15px}
+.app .d{font-size:12px;color:var(--muted);margin-top:3px}
+.app .k{position:absolute;right:12px;top:12px;font-family:var(--mono);font-size:10px;color:var(--c)}
+
+/* sitemap */
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.node{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;border-top:3px solid var(--c)}
+.node b{font-family:var(--display);display:block}
+.node code{font-family:var(--mono);font-size:11px;color:var(--c)}
+.node ul{margin:8px 0 0;padding-left:16px;color:var(--muted);font-size:12px}
+.shared{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--muted);font-size:12px}
+.shared b{color:var(--text)}
+
+/* arcade board */
+.board{aspect-ratio:1;border-radius:10px;background:radial-gradient(circle at 30% 70%,#1b2a4a 0,#0b0d12 70%);border:1px solid var(--line);position:relative;overflow:hidden}
+.board .hud{position:absolute;z-index:2;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px}
+.spike{position:absolute;width:6px;background:#4f8cff;border-radius:3px;opacity:.85}
+.ion{position:absolute;width:18px;height:18px;background:#e74c3c;border-radius:4px;box-shadow:0 0 14px #e74c3c}
+.rail{display:flex;justify-content:space-around;font-size:10px;color:var(--muted)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#11141b;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px 18px;box-shadow:0 -20px 40px #000a}
+.grab{width:36px;height:4px;border-radius:2px;background:#333a4a;margin:0 auto 10px}
+
+/* focus */
+.ring{width:190px;height:190px;border-radius:50%;margin:6px auto 0;display:grid;place-items:center;
+  background:conic-gradient(var(--focus) 0 62%,var(--surface-2) 62% 100%);position:relative}
+.ring::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--bg)}
+.ring div{position:relative;z-index:1;text-align:center}
+.ring .tm{font-family:var(--mono);font-size:38px;letter-spacing:-.02em}
+.log .day{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:flex;justify-content:space-between;padding:4px 2px}
+.log .ent{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);margin-bottom:6px}
+.log .ent .top{display:flex;justify-content:space-between;font-size:11px}
+.log .note{margin-top:5px;font-size:11px;color:#c9c7bf;border-left:2px solid var(--focus);padding-left:7px}
+.log .note.empty{color:var(--muted);border-color:var(--line);font-style:italic}
+
+/* golf */
+.grid9{display:grid;grid-template-columns:52px repeat(6,1fr);font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.grid9 div{padding:5px 3px;text-align:center;border-bottom:1px solid #1d2130;border-right:1px solid #1d2130}
+.grid9 .hd{background:var(--surface-2);color:var(--muted)}
+.grid9 .nm{text-align:left;font-family:var(--body);padding-left:6px}
+.grid9 .low{outline:1.5px solid var(--odds);outline-offset:-2px;color:var(--odds)}
+.pay{display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid #1d2130}
+.pos{color:var(--golf)} .neg{color:var(--focus)}
+
+/* odds */
+.big{font-family:var(--mono);font-size:44px;letter-spacing:-.03em;color:var(--odds);line-height:1}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.warn{font-size:11px;border:1px solid #5a4417;background:#2a2110;color:#f3d48c;border-radius:10px;padding:8px 10px}
+
+/* about */
+.quote{font-family:var(--display);font-size:19px;line-height:1.3;letter-spacing:-.01em}
+.quote::before{content:"“";color:var(--about);font-size:40px;line-height:0;vertical-align:-14px;margin-right:2px}
+.qs{border-left:2px solid var(--about);padding:2px 0 2px 10px;font-size:12px;color:#d6d3cb;margin-bottom:8px}
+.qs small{display:block;color:var(--muted);margin-top:2px}
+.avatar{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--about),var(--arcade))}
+
+@media (max-width:640px){
+  .doc{padding:20px 14px 60px}
+  .doc>header h1{font-size:26px}
+  .row{justify-content:center}
+  .desktop{aspect-ratio:auto}
+  .side{display:none}
+  .apps{grid-template-columns:1fr 1fr}
+  .app .k{position:static;display:block;margin-bottom:4px}
+}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<header>
+  <h1>victorranu.com · mockups</h1>
+  <p>Low-to-mid fidelity layouts for every page in the plan. One dark base, one accent per app, mono numerals everywhere a number changes. Phones first because most visits (and every golf round) happen on one. Sample data only.</p>
+</header>
+
+<!-- SITEMAP -->
+<section class="block">
+  <h2>How the pages fit together</h2>
+  <p class="lede">Six apps share one shell, one identity (your neighborhood) and one week clock. Each app is its own code-split route, so opening Odds never downloads the arcade's canvas games.</p>
+  <div class="map">
+    <div class="node" style="--c:var(--text)"><b>Welcome</b><code>/</code><ul><li>Week N + countdown</li><li>Moniker · visits</li><li>App cards</li><li>This week's top scores</li></ul></div>
+    <div class="node" style="--c:var(--arcade)"><b>World Circuit</b><code>/arcade</code><ul><li>Snap-scroll feed (4 games)</li><li>Weekly / All-time boards</li><li>Forge: prompt → game</li></ul></div>
+    <div class="node" style="--c:var(--focus)"><b>Focus</b><code>/focus</code><ul><li>Timer</li><li>Infinite session log</li><li>Inline notes</li></ul></div>
+    <div class="node" style="--c:var(--golf)"><b>Golf payout</b><code>/golf</code><ul><li>Wolf · Skins · Snake · Flagstick</li><li>Scan scorecard</li><li>Who pays whom</li></ul></div>
+    <div class="node" style="--c:var(--odds)"><b>Odds</b><code>/odds</code><ul><li>% · decimal · $1 wins · American</li><li>All fields linked</li></ul></div>
+    <div class="node" style="--c:var(--about)"><b>About</b><code>/about</code><ul><li>Short bio</li><li>Life Wisdom quotes</li></ul></div>
+  </div>
+  <div class="shared"><b>Shared by every page:</b> Shell (sidebar on desktop, top bar + tab bar on phone) · VisitorProvider (moniker, visit count, week) · design tokens · <span class="mono">/api</span> functions → Turso</div>
+</section>
+
+<!-- WELCOME -->
+<section class="block">
+  <h2><span class="dot" style="background:var(--text)"></span>Welcome</h2>
+  <p class="lede">The week number is the hero. Your neighborhood chip greets you; the countdown makes Sunday's reset feel like an event instead of a bug.</p>
+  <div class="desktop">
+    <div class="chrome"><i></i><i></i><i></i><span class="url">victorranu.com</span></div>
+    <div class="dk">
+      <aside class="side">
+        <div class="logo" style="padding:0 10px 14px">victor<i>ranu</i></div>
+        <div class="nav on" style="--c:var(--text)">Welcome</div>
+        <div class="nav" style="--c:var(--arcade)">World Circuit</div>
+        <div class="nav" style="--c:var(--focus)">Focus</div>
+        <div class="nav" style="--c:var(--golf)">Golf payout</div>
+        <div class="nav" style="--c:var(--odds)">Odds</div>
+        <div class="nav" style="--c:var(--about)">About</div>
+        <div class="who"><div class="muted" style="font-size:10px">You are</div><b>◎ Mission 2</b><div class="mono muted" style="font-size:11px">visit 14 · 3 this week</div></div>
+      </aside>
+      <main class="main">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+          <div>
+            <div class="label">Week</div>
+            <div class="h" style="font-size:84px;line-height:.9;letter-spacing:-.04em">7</div>
+            <div class="muted" style="margin-top:8px">Welcome back, <b style="color:var(--text)">Mission 2</b>. Board resets in <span class="mono" style="color:var(--text)">2d 13h 29m</span>.</div>
+          </div>
+          <div class="card" style="min-width:300px">
+            <div class="label">This week in World Circuit</div>
+            <table class="lb"><tr><td>Dendrite Dodge</td><td>Marina</td><td class="n">63.4s</td></tr><tr><td>Lithium Plating</td><td>Irvington</td><td class="n">410</td></tr><tr><td>Fast Charger</td><td>SoMa</td><td class="n">12</td></tr><tr><td>Ion Flow</td><td>Centerville</td><td class="n">8.9s</td></tr></table>
+          </div>
+        </div>
+        <div class="apps">
+          <div class="app" style="--c:var(--arcade)"><span class="k">4 games + forge</span><div class="t">World Circuit</div><div class="d">60-second battery games. Race the week, or type a prompt and play your own.</div></div>
+          <div class="app" style="--c:var(--focus)"><span class="k">25:00</span><div class="t">Focus</div><div class="d">A timer and an honest log of what you did with it.</div></div>
+          <div class="app" style="--c:var(--golf)"><span class="k">scan a card</span><div class="t">Golf payout</div><div class="d">Wolf, Skins, Snake and Flagstick, settled in the fewest payments.</div></div>
+          <div class="app" style="--c:var(--odds)"><span class="k">25% = +300</span><div class="t">Odds</div><div class="d">Convert probability, decimal and $1 payouts to US odds.</div></div>
+          <div class="app" style="--c:var(--about)"><span class="k">life wisdom</span><div class="t">About</div><div class="d">Who built this and the quotes that drive him.</div></div>
+          <div class="app" style="--c:var(--line);border-style:dashed;background:transparent"><div class="t muted">Last week's champions</div><div class="d">Week 6 · Marina, Niles, SoMa, Rockridge</div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="row" style="margin-top:28px">
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">victor<i>ranu</i></span><span class="chips"><span class="chip">WK 7</span><span class="chip hood">Mission 2</span></span></div>
+        <div class="screen">
+          <div><div class="label">Week</div><div class="h" style="font-size:64px;line-height:.9;letter-spacing:-.04em">7</div>
+          <div class="muted" style="font-size:12px;margin-top:6px">Visit <b class="mono" style="color:var(--text)">14</b> from Mission 2 · resets in <span class="mono" style="color:var(--text)">2d 13h</span></div></div>
+          <div class="app" style="--c:var(--arcade)"><span class="k">#3 this week</span><div class="t">World Circuit</div><div class="d">Your best: Dendrite Dodge 41.3s</div></div>
+          <div class="app" style="--c:var(--focus)"><div class="t">Focus</div><div class="d">2 sessions today · 50 min</div></div>
+          <div class="app" style="--c:var(--golf)"><div class="t">Golf payout</div><div class="d">Round in progress · hole 11</div></div>
+          <div class="app" style="--c:var(--odds)"><div class="t">Odds</div></div>
+        </div>
+        <div class="tabbar"><span class="on" style="--c:var(--text)">Home</span><span>Arcade</span><span>Focus</span><span>Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>Phone:</b> cards show live state from each app (resume a round, today's focus total) so Welcome is useful, not just a menu.</div>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">victor<i>ranu</i></span><span class="chips"><span class="chip">WK 1</span><span class="chip hood">Irvington</span></span></div>
+        <div class="screen" style="justify-content:center;text-align:center">
+          <div class="h" style="font-size:26px">Hi, Irvington.</div>
+          <div class="muted" style="font-size:12px">That's your name on this device. No sign-up. It sticks around as long as your browser remembers this site, and it's how you show up on the leaderboards.</div>
+          <div class="card mono" style="font-size:11px;text-align:left">visit 1 · week 1<br>resets Sundays at midnight PT</div>
+          <span class="btn primary" style="--c:var(--text)">Look around</span>
+        </div>
+        <div class="tabbar"><span class="on" style="--c:var(--text)">Home</span><span>Arcade</span><span>Focus</span><span>Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>First visit:</b> a one-time intro explains the neighborhood name, then never shows again.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCADE -->
+<section class="block">
+  <h2><span class="dot" style="background:var(--arcade)"></span>World Circuit</h2>
+  <p class="lede">The feed and the one-game-per-viewport rules port unchanged. What's new: the post-game sheet uses your moniker (no more typing a tag), Week and All-time tabs, and Forge.</p>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">World <i>Circuit</i></span><span class="chips"><span class="chip">WK 7</span><span class="chip" style="color:var(--arcade)">＋ Forge</span></span></div>
+        <div class="screen" style="gap:8px">
+          <div><div class="h" style="font-size:17px">Dendrite Dodge</div><div class="muted" style="font-size:11px">Dodge deadly dendrites as a lithium ion. These spikes form during fast charging and cause internal shorts.</div></div>
+          <div class="board">
+            <div class="hud"><span>41.3s</span><span class="muted">best 63.4 · Marina</span></div>
+            <div class="spike" style="left:22%;top:12%;height:38%"></div><div class="spike" style="left:48%;bottom:0;height:38%"></div>
+            <div class="spike" style="left:70%;top:14%;height:22%"></div><div class="spike" style="left:86%;bottom:0;height:52%"></div>
+            <div class="ion" style="left:56%;top:52%"></div>
+          </div>
+          <div class="rail"><span>🏆 Boards</span><span>↗ Share</span><span>ⓘ How it works</span></div>
+          <div class="muted" style="font-size:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">HOLD red square to move · dodge blue · release = game over</div>
+          <div class="mono muted" style="font-size:10px;text-align:center;margin-top:auto">1 / 4 · swipe up for Lithium Plating</div>
+        </div>
+        <div class="tabbar"><span>Home</span><span class="on" style="--c:var(--arcade)">Arcade</span><span>Focus</span><span>Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>Feed:</b> same height budget as today plus the tab bar. On a 390×844 phone the board stays 358px.</div>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">World <i>Circuit</i></span><span class="chips"><span class="chip">WK 7</span></span></div>
+        <div class="screen" style="opacity:.35"><div class="board" style="margin-top:60px"></div></div>
+        <div class="sheet" style="bottom:54px">
+          <div class="grab"></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:16px">Mission 2</span><span class="mono" style="font-size:26px;color:var(--arcade)">41.3s</span></div>
+          <div class="mono muted" style="font-size:11px;margin:2px 0 10px">#3 this week · #12 all-time · new weekly best</div>
+          <div class="seg" style="margin-bottom:8px"><span class="on">Week 7</span><span>All-time</span></div>
+          <table class="lb">
+            <tr><th>#</th><th>Wk</th><th>Neighborhood</th><th class="n">Visits</th><th class="n">Score</th></tr>
+            <tr><td>1</td><td class="mono">7</td><td>Marina</td><td class="n">22</td><td class="n">63.4s</td></tr>
+            <tr><td>2</td><td class="mono">7</td><td>Niles</td><td class="n">5</td><td class="n">52.0s</td></tr>
+            <tr class="me"><td>3</td><td class="mono">7</td><td>Mission 2</td><td class="n">14</td><td class="n">41.3s</td></tr>
+            <tr><td>4</td><td class="mono">7</td><td>Dogpatch</td><td class="n">3</td><td class="n">38.9s</td></tr>
+          </table>
+          <div style="display:flex;gap:8px;margin-top:12px"><span class="btn primary" style="flex:1">Play again</span><span class="btn" style="flex:1">Next game ↓</span></div>
+        </div>
+        <div class="tabbar" style="position:absolute;bottom:0;left:0;right:0"><span>Home</span><span class="on" style="--c:var(--arcade)">Arcade</span><span>Focus</span><span>Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>Post-game:</b> one row per device (its best). All-time rows show the week the record was set, so "Wk" becomes a badge of honor.</div>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">Forge</span><span class="chips"><span class="chip mono">2 of 3 left today</span></span></div>
+        <div class="screen">
+          <div class="label">Describe a 60-second game</div>
+          <div class="field" style="min-height:70px;font-size:13px">Tap to vent heat from a battery pack before the cells hit thermal runaway. Score = seconds survived.</div>
+          <div class="muted" style="font-size:10px">Tip: one action, one way to lose, one number. The agent follows the World Circuit rules.</div>
+          <span class="btn primary">Build it</span>
+          <div class="card" style="font-size:11px">
+            <div class="mono" style="color:var(--golf)">✓ Read your idea</div>
+            <div class="mono" style="color:var(--golf)">✓ Spec: tap · failure · seconds ↑</div>
+            <div class="mono" style="color:var(--arcade)">● Building "Heat Sink"… 18s</div>
+            <div class="mono muted">○ Safety check</div>
+          </div>
+          <div class="label" style="margin-top:4px">Recent creations</div>
+          <div style="display:flex;gap:8px">
+            <div class="card" style="flex:1;padding:8px;font-size:11px"><b>Cell Stacker</b><div class="muted">by Rockridge</div></div>
+            <div class="card" style="flex:1;padding:8px;font-size:11px"><b>BMS Panic</b><div class="muted">by SoMa</div></div>
+          </div>
+        </div>
+        <div class="tabbar"><span>Home</span><span class="on" style="--c:var(--arcade)">Arcade</span><span>Focus</span><span>Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>Forge:</b> streamed progress so the ~30s build feels alive. The result opens in a locked-down sandbox frame with its own leaderboard.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOCUS -->
+<section class="block">
+  <h2><span class="dot" style="background:var(--focus)"></span>Focus</h2>
+  <p class="lede">Only two things on the page: the timer, and the log. The log scrolls forever, grouped by day, and every entry's note is editable in place with autosave.</p>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">Focus</span><span class="chips"><span class="chip">today 50m</span></span></div>
+        <div class="screen">
+          <div class="seg" style="--c:var(--focus)"><span class="on">Focus 25</span><span>Short 5</span><span>Long 15</span></div>
+          <div class="ring"><div><div class="tm">09:28</div><div class="muted" style="font-size:11px">focus · started 2:14 PM</div></div></div>
+          <div style="display:flex;gap:8px;justify-content:center"><span class="btn primary" style="--c:var(--focus);min-width:96px">Pause</span><span class="btn">Finish early</span></div>
+          <div class="log" style="margin-top:4px">
+            <div class="day"><span>Today</span><span class="mono">2 · 50m</span></div>
+            <div class="ent"><div class="top"><span class="mono">1:30 PM · 25:00</span><span class="muted">focus</span></div><div class="note">Drafted the forge runtime contract. Need to test the evil game.</div></div>
+            <div class="ent"><div class="top"><span class="mono">11:02 AM · 25:00</span><span class="muted">focus</span></div><div class="note empty">Add a note…</div></div>
+          </div>
+        </div>
+        <div class="tabbar"><span>Home</span><span>Arcade</span><span class="on" style="--c:var(--focus)">Focus</span><span>Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>Running:</b> the ring is driven by the start timestamp, so it's right even after the phone sleeps.</div>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">Focus</span><span class="chips"><span class="chip">today 50m</span></span></div>
+        <div class="screen log" style="gap:0">
+          <div class="day" style="position:sticky;top:0;background:var(--bg)"><span>Wed, Dec 2</span><span class="mono">4 · 1h 40m</span></div>
+          <div class="ent"><div class="top"><span class="mono">4:10 PM · 25:00</span><span class="muted">focus</span></div><div class="field" style="margin-top:6px;border-color:var(--focus);font-size:11px">Wrote the About page bio, first draft|</div><div class="mono" style="font-size:9px;color:var(--golf);margin-top:3px;text-align:right">saved ✓</div></div>
+          <div class="ent"><div class="top"><span class="mono">3:20 PM · 25:00</span><span class="muted">focus</span></div><div class="note">Slides for Friday review.</div></div>
+          <div class="ent"><div class="top"><span class="mono">2:50 PM · 05:00</span><span class="muted">short</span></div></div>
+          <div class="ent"><div class="top"><span class="mono">10:05 AM · 18:42</span><span class="muted">focus · ended early</span></div><div class="note empty">Add a note…</div></div>
+          <div class="day"><span>Tue, Dec 1</span><span class="mono">6 · 2h 30m</span></div>
+          <div class="ent"><div class="top"><span class="mono">5:15 PM · 25:00</span><span class="muted">focus</span></div><div class="note">Golf engine golden tests.</div></div>
+          <div class="muted mono" style="font-size:10px;text-align:center;padding:8px">loading older…</div>
+        </div>
+        <div class="tabbar"><span>Home</span><span>Arcade</span><span class="on" style="--c:var(--focus)">Focus</span><span>Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>Log, scrolled:</b> sticky day headers with daily totals. Editing a note expands it in place; no save button.</div>
+    </div>
+  </div>
+</section>
+
+<!-- GOLF -->
+<section class="block">
+  <h2><span class="dot" style="background:var(--golf)"></span>Golf payout</h2>
+  <p class="lede">Built on the existing engine. New: games as toggles (Snake with an owner dropdown), a hole-by-hole grid, and a scan flow that always ends in a human review before money moves.</p>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">Golf</span><span class="chips"><span class="chip">$1 / pt</span><span class="chip">hole 11</span></span></div>
+        <div class="screen" style="--c:var(--golf)">
+          <div class="label">Games</div>
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span><b>Wolf</b> <span class="muted" style="font-size:11px">poker-style buy-in</span></span><span class="toggle on"></span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center"><span><b>Skins</b> <span class="muted" style="font-size:11px">pays everyone</span></span><span class="toggle on"></span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center"><span><b>Snake</b> <span class="muted" style="font-size:11px">3-putt pot</span></span><span class="toggle on"></span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;border-radius:10px;background:var(--surface-2)">
+              <div><div class="label">Holds snake</div><div class="field" style="background:var(--surface)">Raj ▾</div></div>
+              <div><div class="label">Pot</div><div class="field mono" style="background:var(--surface)">7 × $1 = $7</div></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center"><span><b>Flagstick</b> <span class="muted" style="font-size:11px">rules TBD</span></span><span class="toggle"></span></div>
+          </div>
+          <span class="btn primary">📷 Scan scorecard</span>
+          <div class="label">Players</div>
+          <div class="card" style="font-size:12px;display:flex;justify-content:space-between"><span>Victor · Raj · Sam · Dev</span><span class="muted">edit</span></div>
+        </div>
+        <div class="tabbar"><span>Home</span><span>Arcade</span><span>Focus</span><span class="on" style="--c:var(--golf)">Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>Setup:</b> Snake off collapses its section to one line. The dropdown lists the current player names.</div>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">Review scan</span><span class="chips"><span class="chip" style="color:var(--odds)">3 to check</span></span></div>
+        <div class="screen" style="--c:var(--golf)">
+          <div style="height:70px;border-radius:10px;background:repeating-linear-gradient(90deg,#20242f 0 22px,#191c25 22px 23px);border:1px solid var(--line);display:grid;place-items:center;font-size:10px" class="muted">scorecard photo</div>
+          <div class="grid9">
+            <div class="hd nm">Hole</div><div class="hd">1</div><div class="hd">2</div><div class="hd">3</div><div class="hd">4</div><div class="hd">5</div><div class="hd">6</div>
+            <div class="hd nm">Par</div><div class="hd">4</div><div class="hd">3</div><div class="hd">5</div><div class="hd">4</div><div class="hd">4</div><div class="hd">3</div>
+            <div class="nm">Victor</div><div>5</div><div>3</div><div>5</div><div class="low">7?</div><div>4</div><div>3</div>
+            <div class="nm">Raj</div><div>4</div><div>4</div><div>6</div><div>5</div><div>5</div><div class="low">2?</div>
+            <div class="nm">Sam</div><div>6</div><div>3</div><div>5</div><div>4</div><div>4</div><div>4</div>
+            <div class="nm">Dev</div><div>5</div><div class="low">5?</div><div>7</div><div>5</div><div>4</div><div>4</div>
+            <div class="nm muted">Skin</div><div class="muted">Raj</div><div class="muted">·</div><div class="muted">·</div><div class="muted">Sam</div><div class="muted">·</div><div class="muted">Raj</div>
+          </div>
+          <div class="muted" style="font-size:10px">Amber = low confidence. Tap to fix. Skins computed from strokes (lowest unique score). Swipe for holes 7 to 18.</div>
+          <div class="card" style="font-size:11px">Names matched: "Vic" → Victor · "R" → Raj</div>
+          <div style="display:flex;gap:8px"><span class="btn" style="flex:1">Retake</span><span class="btn primary" style="flex:2">Apply to round</span></div>
+        </div>
+        <div class="tabbar"><span>Home</span><span>Arcade</span><span>Focus</span><span class="on" style="--c:var(--golf)">Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>Scan review:</b> the AI reads it, you confirm it. Nothing reaches the payout until Apply.</div>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">Payouts</span><span class="chips"><span class="chip">18 holes</span></span></div>
+        <div class="screen" style="--c:var(--golf)">
+          <div class="card">
+            <div class="label">Net</div>
+            <div class="pay"><span>Victor</span><span class="mono pos">+$14.00</span></div>
+            <div class="pay"><span>Sam</span><span class="mono pos">+$5.00</span></div>
+            <div class="pay"><span>Dev</span><span class="mono neg">−$3.00</span></div>
+            <div class="pay" style="border:0"><span>Raj <span class="muted" style="font-size:10px">🐍 −$6</span></span><span class="mono neg">−$16.00</span></div>
+          </div>
+          <div class="card">
+            <div class="label">Settle up · 3 payments</div>
+            <div class="pay"><span>Raj → Victor</span><span class="mono">$14.00</span></div>
+            <div class="pay"><span>Raj → Sam</span><span class="mono">$2.00</span></div>
+            <div class="pay" style="border:0"><span>Dev → Sam</span><span class="mono">$3.00</span></div>
+          </div>
+          <div class="card" style="font-size:11px">
+            <div class="label">Breakdown · Victor, Sam, Dev, Raj</div>
+            <div class="mono muted">Wolf +5 · +4 · −4 · −5<br>Skins +7 · −1 · −1 · −5<br>Snake +2 · +2 · +2 · −6</div>
+          </div>
+          <span class="btn">Share summary</span>
+        </div>
+        <div class="tabbar"><span>Home</span><span>Arcade</span><span>Focus</span><span class="on" style="--c:var(--golf)">Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>Payouts:</b> the existing minimum-transactions algorithm, with a per-game breakdown so nobody argues in the parking lot.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ODDS -->
+<section class="block">
+  <h2><span class="dot" style="background:var(--odds)"></span>Odds</h2>
+  <p class="lede">Type into any field; the rest follow. The US odds result is the hero, with the other formats underneath so the "3x" ambiguity is visible instead of hidden.</p>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">Odds</span><span class="chips"><span class="chip">US odds</span></span></div>
+        <div class="screen" style="--c:var(--odds)">
+          <div class="card" style="text-align:center;padding:18px 12px">
+            <div class="label">American odds</div>
+            <div class="big">+300</div>
+            <div class="muted" style="font-size:11px;margin-top:6px">underdog · $100 bet wins $300</div>
+          </div>
+          <div class="pair">
+            <div><div class="label">Implied %</div><div class="field mono">25.0</div></div>
+            <div><div class="label">Decimal</div><div class="field mono">4.00</div></div>
+            <div><div class="label">$1 wins</div><div class="field mono" style="border-color:var(--odds)">$3.00</div></div>
+            <div><div class="label">Fractional</div><div class="field mono">3/1</div></div>
+          </div>
+          <div class="warn">"3x" can mean two things. A $1 bet that returns $3 total (decimal 3.0) is 33.3% and +200. A $1 bet that wins $3 profit is 25% and +300.</div>
+          <div class="label">Quick picks</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap" class="mono">
+            <span class="chip">50% · +100</span><span class="chip">33.3% · +200</span><span class="chip">25% · +300</span><span class="chip">60% · −150</span>
+          </div>
+        </div>
+        <div class="tabbar"><span>Home</span><span>Arcade</span><span>Focus</span><span>Golf</span><span class="on" style="--c:var(--odds)">Odds</span></div>
+      </div>
+      <div class="cap"><b>Calculator:</b> the last-edited field is outlined; numbers are mono so they don't shift while typing.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="block">
+  <h2><span class="dot" style="background:var(--about)"></span>About</h2>
+  <p class="lede">A short bio and the Life Wisdom section. Quotes live in one content file; one is featured each day.</p>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="topbar"><span class="logo">About</span><span class="chips"><span class="chip hood">Mission 2</span></span></div>
+        <div class="screen">
+          <div style="display:flex;gap:12px;align-items:center"><div class="avatar"></div><div><div class="h" style="font-size:20px">Victor Ranu</div><div class="muted" style="font-size:11px">Data engineer · Bay Area</div></div></div>
+          <div style="font-size:12px;color:#d6d3cb">Short bio goes here: two or three sentences about the work, the side projects on this site, and what you're curious about right now.</div>
+          <div class="label" style="margin-top:6px;color:var(--about)">Life Wisdom</div>
+          <div class="card" style="border-color:#3a3150"><div class="quote">Featured quote of the day, set large so it reads like a poster.</div><div class="muted" style="font-size:11px;margin-top:8px">Author · why it matters to me</div></div>
+          <div class="qs">Second favorite quote, in your words.<small>Author</small></div>
+          <div class="qs">Third favorite quote.<small>Author</small></div>
+          <div class="qs">Fourth favorite quote.<small>Author</small></div>
+        </div>
+        <div class="tabbar"><span class="on" style="--c:var(--about)">Home</span><span>Arcade</span><span>Focus</span><span>Golf</span><span>Odds</span></div>
+      </div>
+      <div class="cap"><b>About:</b> reached from Welcome and the neighborhood chip menu on phones; it's in the sidebar on desktop. Placeholder text only; your quotes go in <span class="mono">content/quotes.ts</span>.</div>
+    </div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

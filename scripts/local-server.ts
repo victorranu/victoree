@@ -1,0 +1,141 @@
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { resolve } from 'node:path'
+import { Readable } from 'node:stream'
+import { parseEnv } from 'node:util'
+import { createServer, type Connect, type Plugin, type ViteDevServer } from 'vite'
+import { migrate } from '../db/migrate.mjs'
+import vercelConfig from '../vercel.json' with { type: 'json' }
+
+/**
+ * Runs the Vercel Functions in api/ inside Vite, so one command serves the whole site (DEC-014).
+ * `vite dev` gives hot reload. `vite preview` serves the real build with the real headers.
+ */
+
+const ROOT = resolve(import.meta.dirname, '..')
+const SERVER_ENV_KEYS = [
+  'TURSO_DATABASE_URL',
+  'TURSO_AUTH_TOKEN',
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_BASE_URL',
+  'AI_MONTHLY_CAP_USD',
+  'IP_HASH_SALT',
+]
+
+/**
+ * Server settings come from .env.local only. An Anthropic key that happens to be in the shell
+ * belongs to some other tool, so it is cleared rather than spent by accident.
+ */
+function loadServerEnv(envFile: string): void {
+  const path = resolve(ROOT, envFile)
+  const values: Record<string, string | undefined> = existsSync(path)
+    ? parseEnv(readFileSync(path, 'utf8'))
+    : {}
+  for (const key of SERVER_ENV_KEYS) {
+    if (values[key]) process.env[key] = values[key]
+    else delete process.env[key]
+  }
+  if (!process.env.TURSO_DATABASE_URL) {
+    mkdirSync(resolve(ROOT, '.data'), { recursive: true })
+    process.env.TURSO_DATABASE_URL = `file:${resolve(ROOT, '.data/local.db')}`
+  }
+}
+
+/** Maps a request path to its function file, including [id] routes, the way Vercel does. */
+function functionFile(pathname: string): string | null {
+  if (!/^\/api\/[a-z0-9/_-]+$/i.test(pathname) || pathname.includes('/_')) return null
+  const exact = `${pathname}.ts`
+  if (existsSync(ROOT + exact)) return exact
+  const index = `${pathname}/index.ts`
+  if (existsSync(ROOT + index)) return index
+  const dynamic = pathname.replace(/\/[^/]+$/, '/[id].ts')
+  return existsSync(ROOT + dynamic) ? dynamic : null
+}
+
+function toRequest(req: IncomingMessage): Request {
+  const headers = new Headers()
+  for (const [name, value] of Object.entries(req.headers)) {
+    if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value)
+  }
+  const hasBody = req.method !== 'GET' && req.method !== 'HEAD'
+  return new Request(`http://${req.headers.host}${req.url}`, {
+    method: req.method,
+    headers,
+    body: hasBody ? (Readable.toWeb(req) as unknown as BodyInit) : undefined,
+    duplex: 'half',
+  } as RequestInit)
+}
+
+async function sendResponse(response: Response, res: ServerResponse): Promise<void> {
+  res.statusCode = response.status
+  response.headers.forEach((value, name) => {
+    if (name !== 'set-cookie') res.setHeader(name, value)
+  })
+  const cookies = response.headers.getSetCookie()
+  if (cookies.length > 0) res.setHeader('set-cookie', cookies)
+  if (response.body) {
+    for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>)
+      res.write(chunk)
+  }
+  res.end()
+}
+
+type Handler = (request: Request) => Promise<Response>
+
+function apiMiddleware(loader: ViteDevServer): Connect.NextHandleFunction {
+  return (req, res, next) => {
+    const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
+    if (!pathname.startsWith('/api/')) return next()
+    const file = functionFile(pathname)
+    const run = async () => {
+      if (!file) return Response.json({ error: 'Not found' }, { status: 404 })
+      const handlers = (await loader.ssrLoadModule(file)) as Record<string, Handler | undefined>
+      const handler = handlers[req.method ?? 'GET']
+      if (!handler) return Response.json({ error: 'Method not allowed' }, { status: 405 })
+      return handler(toRequest(req))
+    }
+    run()
+      .then((response) => sendResponse(response, res))
+      .catch(next)
+  }
+}
+
+/** Applies the headers in vercel.json, so local runs prove the deployed policy. */
+function headerMiddleware(isMainPolicyOn: boolean): Connect.NextHandleFunction {
+  const [main, forge] = vercelConfig.headers
+  return (req, res, next) => {
+    const isForge = (req.url ?? '').startsWith('/forge-runtime')
+    // Hot reload needs inline scripts and a web socket, so the main policy is off in dev only.
+    const rule = isForge ? forge : isMainPolicyOn ? main : null
+    for (const { key, value } of rule?.headers ?? []) res.setHeader(key, value)
+    next()
+  }
+}
+
+export function localServer(envFile = '.env.local'): Plugin {
+  const prepare = async () => {
+    loadServerEnv(envFile)
+    await migrate(process.env.TURSO_DATABASE_URL!, process.env.TURSO_AUTH_TOKEN)
+  }
+  return {
+    name: 'local-server',
+    async configureServer(server) {
+      await prepare()
+      server.middlewares.use(headerMiddleware(false))
+      server.middlewares.use(apiMiddleware(server))
+    },
+    async configurePreviewServer(server) {
+      await prepare()
+      const loader = await createServer({
+        root: ROOT,
+        configFile: false,
+        appType: 'custom',
+        server: { middlewareMode: true, ws: false, watch: null },
+        optimizeDeps: { noDiscovery: true },
+      })
+      server.httpServer.on('close', () => void loader.close())
+      server.middlewares.use(headerMiddleware(true))
+      server.middlewares.use(apiMiddleware(loader))
+    },
+  }
+}

@@ -1,0 +1,12 @@
+dist
+node_modules
+package-lock.json
+.scratch
+.data
+.claude
+*.md
+docs
+# Ported verbatim from other repos (DEC-011). Kept byte for byte so ports can be compared.
+src/apps/arcade/games
+tests/constitution.test.ts
+tests/golden/payout-original.js
