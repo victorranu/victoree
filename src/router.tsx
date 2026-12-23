@@ -1,0 +1,36 @@
+import { lazy } from 'react'
+import { createBrowserRouter } from 'react-router'
+import { NotFound, PageError } from './app/ErrorPages'
+import { Shell } from './app/Shell'
+import { HomePage } from './apps/home/HomePage'
+
+const ArcadePage = lazy(() => import('./apps/arcade/ArcadePage'))
+const BoardsPage = lazy(() => import('./apps/arcade/BoardsPage'))
+const ForgePage = lazy(() => import('./apps/arcade/forge/ForgePage'))
+const ForgeGamePage = lazy(() => import('./apps/arcade/forge/ForgeGamePage'))
+const GolfPage = lazy(() => import('./apps/golf/GolfPage'))
+const PokerPage = lazy(() => import('./apps/poker/PokerPage'))
+const FocusPage = lazy(() => import('./apps/focus/FocusPage'))
+const OddsPage = lazy(() => import('./apps/odds/OddsPage'))
+const AboutPage = lazy(() => import('./apps/about/AboutPage'))
+
+export const router = createBrowserRouter([
+  {
+    element: <Shell />,
+    errorElement: <PageError />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '/arcade', element: <ArcadePage /> },
+      { path: '/arcade/g/:slug', element: <ArcadePage /> },
+      { path: '/arcade/leaderboard', element: <BoardsPage /> },
+      { path: '/arcade/forge', element: <ForgePage /> },
+      { path: '/arcade/forge/:publicId', element: <ForgeGamePage /> },
+      { path: '/golf', element: <GolfPage /> },
+      { path: '/poker', element: <PokerPage /> },
+      { path: '/focus', element: <FocusPage /> },
+      { path: '/odds', element: <OddsPage /> },
+      { path: '/about', element: <AboutPage /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+])

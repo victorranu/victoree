@@ -17,6 +17,11 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
   },
   {
+    // The route table is not a component file.
+    files: ['src/router.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     // CLAUDE.md: src/api is the only client code that talks to the network.
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/api/**'],

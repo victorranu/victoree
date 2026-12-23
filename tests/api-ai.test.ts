@@ -8,7 +8,7 @@ import { POST as submit } from '../api/arcade/scores.js'
 import { GET as getGame } from '../api/forge/[id].js'
 import { GET as recent, POST as forge } from '../api/forge/index.js'
 import { POST as scan } from '../api/golf/scan.js'
-import { startFakeClaude, type FakeAnswer, type FakeRequest } from '../scripts/fake-claude.mjs'
+import { startFakeClaude, type FakeAnswer } from '../scripts/fake-claude.mjs'
 import { codeProblems } from '../shared/forge.js'
 import { advanceClock, call, newDevice, setClock, useTestDatabase } from './api-helpers.js'
 
@@ -35,9 +35,7 @@ let fake: Awaited<ReturnType<typeof startFakeClaude>>
 beforeEach(async () => {
   setClock('2026-12-22T20:00:00Z')
   answers = []
-  fake = await startFakeClaude(
-    (_request: FakeRequest) => answers.shift() ?? { text: '', status: 500 },
-  )
+  fake = await startFakeClaude(() => answers.shift() ?? { text: '', status: 500 })
   vi.stubEnv('ANTHROPIC_BASE_URL', fake.url)
   vi.stubEnv('ANTHROPIC_API_KEY', 'test-key')
   vi.spyOn(console, 'error').mockImplementation(() => {})

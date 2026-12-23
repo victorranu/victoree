@@ -148,14 +148,23 @@ export function PageTitle({ title, children }: { title: string; children?: React
   )
 }
 
-export function Notice({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'warn' | 'bad' }) {
+export function Notice({
+  children,
+  tone = 'plain',
+}: {
+  children: ReactNode
+  tone?: 'plain' | 'warn' | 'bad'
+}) {
   const styles = {
     plain: 'bg-soft text-ink',
     warn: 'bg-warn-soft text-warn',
     bad: 'bg-soft text-bad',
   }[tone]
   return (
-    <div role={tone === 'plain' ? undefined : 'alert'} className={`rounded-2xl px-4 py-3 text-[15px] ${styles}`}>
+    <div
+      role={tone === 'plain' ? undefined : 'alert'}
+      className={`rounded-2xl px-4 py-3 text-[15px] ${styles}`}
+    >
       {children}
     </div>
   )
@@ -163,7 +172,8 @@ export function Notice({ children, tone = 'plain' }: { children: ReactNode; tone
 
 const ICONS = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
-  arcade: 'M7 8h10a4 4 0 014 4v2a4 4 0 01-7 2.6h-4A4 4 0 013 14v-2a4 4 0 014-4zM8 11v4M6 13h4M16 12h.01M18 14h.01',
+  arcade:
+    'M7 8h10a4 4 0 014 4v2a4 4 0 01-7 2.6h-4A4 4 0 013 14v-2a4 4 0 014-4zM8 11v4M6 13h4M16 12h.01M18 14h.01',
   golf: 'M7 21V4l10 4-10 4M4 21h14',
   poker: 'M12 3c4 4 7 6 7 9.5a3.5 3.5 0 01-6 2.5l1 5h-4l1-5a3.5 3.5 0 01-6-2.5C5 9 8 7 12 3z',
   focus: 'M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',
@@ -175,7 +185,8 @@ const ICONS = {
   minus: 'M5 12h14',
   chevron: 'M9 5l7 7-7 7',
   camera: 'M4 8h4l1.5-2h5L16 8h4v11H4zM12 16.5a3 3 0 100-6 3 3 0 000 6z',
-  settings: 'M4 7h10M18 7h2M16 9a2 2 0 100-4 2 2 0 000 4zM4 17h2M10 17h10M8 19a2 2 0 100-4 2 2 0 000 4z',
+  settings:
+    'M4 7h10M18 7h2M16 9a2 2 0 100-4 2 2 0 000 4zM4 17h2M10 17h10M8 19a2 2 0 100-4 2 2 0 000 4z',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   sparkle: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z',
 } as const

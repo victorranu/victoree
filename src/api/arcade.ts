@@ -31,16 +31,24 @@ export interface SavedScore {
 export interface ArcadeSummary {
   weekKey: number
   lastWeekKey: number
-  games: { gameId: string; leader: BoardRow | null; lastWinner: string | null; you: Standing | null }[]
+  games: {
+    gameId: string
+    leader: BoardRow | null
+    lastWinner: string | null
+    you: Standing | null
+  }[]
 }
 
-export const startPlay = (gameId: string) => sendJson<Ticket>('/api/arcade/plays', { body: { gameId } })
+export const startPlay = (gameId: string) =>
+  sendJson<Ticket>('/api/arcade/plays', { body: { gameId } })
 
 export const submitScore = (ticket: Ticket, result: GameResult) =>
   sendJson<SavedScore>('/api/arcade/scores', { body: { ...ticket, result } })
 
 export const getBoard = (gameId: string, scope: 'week' | 'all', signal?: AbortSignal) =>
-  sendJson<Board>(`/api/arcade/leaderboard?game=${encodeURIComponent(gameId)}&scope=${scope}`, { signal })
+  sendJson<Board>(`/api/arcade/leaderboard?game=${encodeURIComponent(gameId)}&scope=${scope}`, {
+    signal,
+  })
 
 export const getArcadeSummary = (signal?: AbortSignal) =>
   sendJson<ArcadeSummary>('/api/arcade/summary', { signal })

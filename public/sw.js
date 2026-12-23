@@ -38,5 +38,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/forge-runtime')) return
   if (request.mode === 'navigate') event.respondWith(pageFirst(request))
-  else if (url.pathname.startsWith('/assets/') || url.pathname === '/theme.js') event.respondWith(savedFirst(request))
+  else if (url.pathname.startsWith('/assets/') || url.pathname === '/theme.js')
+    event.respondWith(savedFirst(request))
 })

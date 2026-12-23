@@ -30,7 +30,10 @@ export function storeToken(token: string): void {
 }
 
 /** @throws ApiError with a message that can be shown as it is */
-export async function send(path: string, options: { body?: unknown; signal?: AbortSignal } = {}): Promise<Response> {
+export async function send(
+  path: string,
+  options: { body?: unknown; signal?: AbortSignal } = {},
+): Promise<Response> {
   const headers = new Headers()
   const token = storedToken()
   if (token) headers.set('x-vr-device', token)
@@ -49,9 +52,16 @@ export async function send(path: string, options: { body?: unknown; signal?: Abo
   }
   if (response.ok) return response
   const problem = (await response.json().catch(() => ({}))) as { code?: string; error?: string }
-  throw new ApiError(response.status, problem.code ?? 'unknown', problem.error ?? 'Something went wrong. Please try again.')
+  throw new ApiError(
+    response.status,
+    problem.code ?? 'unknown',
+    problem.error ?? 'Something went wrong. Please try again.',
+  )
 }
 
-export async function sendJson<T>(path: string, options?: { body?: unknown; signal?: AbortSignal }): Promise<T> {
+export async function sendJson<T>(
+  path: string,
+  options?: { body?: unknown; signal?: AbortSignal },
+): Promise<T> {
   return (await send(path, options)).json() as Promise<T>
 }

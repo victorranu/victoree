@@ -11,13 +11,21 @@ export const getForgeGame = (publicId: string, signal?: AbortSignal) =>
  * Builds a game and reports each step as it happens.
  * @returns the new game's public id
  */
-export async function buildGame(prompt: string, onEvent: (event: ForgeEvent) => void): Promise<string> {
+export async function buildGame(
+  prompt: string,
+  onEvent: (event: ForgeEvent) => void,
+): Promise<string> {
   const response = await send('/api/forge', { body: { prompt } })
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   for (;;) {
     const { done, value } = await reader.read()
-    if (done) throw new ApiError(0, 'cut_off', 'The connection dropped before the game was ready. Please try again.')
+    if (done)
+      throw new ApiError(
+        0,
+        'cut_off',
+        'The connection dropped before the game was ready. Please try again.',
+      )
     buffer += value
     const lines = buffer.split('\n')
     buffer = lines.pop()!
