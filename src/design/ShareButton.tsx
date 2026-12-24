@@ -10,12 +10,15 @@ export function ShareButton({
   label = 'Share',
   kind = 'quiet',
   className,
+  isDisabled = false,
 }: {
-  text: string
+  /** Leave out to send only the link, so chat apps show its preview. */
+  text?: string
   url?: string
   label?: string
   kind?: 'primary' | 'quiet'
   className?: string
+  isDisabled?: boolean
 }) {
   const [message, setMessage] = useState<string | null>(null)
   const share = async () => {
@@ -28,7 +31,7 @@ export function ShareButton({
     setTimeout(() => setMessage(null), CONFIRM_MS)
   }
   return (
-    <Button kind={kind} className={className} onClick={share}>
+    <Button kind={kind} className={className} onClick={share} disabled={isDisabled}>
       <Icon name={message === 'Copied' ? 'check' : 'share'} size={18} />
       <span aria-live="polite">{message ?? label}</span>
     </Button>

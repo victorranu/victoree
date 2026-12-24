@@ -191,3 +191,28 @@ answers or the Forge sandbox page. The Focus log is written to the device first,
 
 `scripts/showcase.mjs` drives the installed Google Chrome over its debugging protocol. Playwright would
 do more, but it needs a dependency approval and this covers the definition of done.
+
+### DEC-024 · 2026-12-23 · Odds lead with US odds and chance
+
+Victor thinks in US odds and percent, so those two boxes come first. The $1 contract price from DEC-007
+moves to the second row. The math is unchanged. What is typed is kept on the device, and up to 50 bets
+can be saved there.
+
+### DEC-025 · 2026-12-23 · Shared bets live in the link
+
+`/odds/bet/<odds as a fraction>/<cents>` holds the whole bet, so there is no table and nothing to clean
+up. `api/odds/bet.ts` serves the normal page with that bet's preview tags, and `api/odds/picture.ts`
+draws the picture. Links have no free text, so nobody can put their own words on this domain.
+**Rejected:** `@vercel/og`, a new dependency for one simple picture. Letters come from Mukta Mahee
+(SIL Open Font License), drawn once by `scripts/make-bet-font.mjs`.
+
+### DEC-026 · 2026-12-23 · The YouTube video sits in its own page
+
+`public/video.html` holds the video and is the only page allowed to load YouTube. The site's
+`frame-src 'self'`, part of the Forge sandbox (DEC-017), stays as it was. It uses YouTube's
+no-cookie address and loads only when someone scrolls near it.
+
+### DEC-027 · 2026-12-23 · Heat Sink stays
+
+Victor loves it. It is a hand-written Forge game in `api/_lib/forge-example.ts`, part of the code and not
+a database row, so it is always listed. Do not remove it.

@@ -1,6 +1,6 @@
 /** Opens the phone's share sheet, or copies the text where there is none. */
 export async function shareText(
-  text: string,
+  text: string | undefined,
   url?: string,
 ): Promise<'shared' | 'copied' | 'cancelled'> {
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -11,6 +11,6 @@ export async function shareText(
       if ((error as Error).name === 'AbortError') return 'cancelled'
     }
   }
-  await navigator.clipboard.writeText(url ? `${text}\n${url}` : text)
+  await navigator.clipboard.writeText([text, url].filter(Boolean).join('\n'))
   return 'copied'
 }

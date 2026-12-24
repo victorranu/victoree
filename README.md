@@ -44,7 +44,7 @@ those: `npm run showcase -- golfRound poker`.
 | --- | --- |
 | Taps, scores, focus notes, game ideas | Rows in the libSQL database (`db/migrations/`) |
 | A scorecard photo, sent to the Claude API and never stored | Scores to review before they count |
-| Golf rounds and poker games | Kept in the browser on that device only |
+| Golf rounds, poker games and saved bets | Kept in the browser on that device only |
 
 ## Configuration
 
@@ -65,7 +65,7 @@ only, never from the shell. None are committed.
 | `CLAUDE.md` | Rules for coding agents, imports Victor's principles |
 | `DECISIONS.md` | Numbered decisions; overrides `docs/` where they differ |
 | `HANDOFF.md` | Current state, open questions, next step |
-| `src/apps/about/content/about.ts` | The words on the About page. Placeholders today. |
+| `src/apps/about/content/about.ts` | The words on the About page. The video is in `public/video.html`. |
 | `docs/SHOWCASE.md` | Tour, screenshots, test results, deployment checklist |
 | `docs/BUILD-LOG.md` | Plan and progress of the build |
 | `docs/KICKOFF-PROMPT.md` | The prompt that starts the build |

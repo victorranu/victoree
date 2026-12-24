@@ -112,3 +112,32 @@ export function payout(
   const profitCents = Math.round((stakeCents * (p.den - p.num)) / p.num)
   return { profitCents, totalCents: profitCents + stakeCents }
 }
+
+/** A bet that can be saved or put in a link: the odds and the money risked. */
+export interface Bet {
+  odds: Probability
+  stakeCents: number
+}
+
+const MAX_STAKE_CENTS = 999_999_999
+
+/** Null when a number is out of range, or the win is too big to work out to the cent. */
+export function toBet(num: number, den: number, stakeCents: number): Bet | null {
+  const odds = probability(num, den)
+  if (!odds || !Number.isSafeInteger(stakeCents)) return null
+  if (stakeCents <= 0 || stakeCents > MAX_STAKE_CENTS) return null
+  if (!Number.isSafeInteger(stakeCents * odds.den)) return null
+  return { odds, stakeCents }
+}
+
+/** The link to a bet. The whole bet is in the address, so nothing about it is stored on a server. */
+export function betPath({ odds, stakeCents }: Bet): string {
+  return `/odds/bet/${odds.num}-${odds.den}/${stakeCents}`
+}
+
+/** Reads the two parts of a bet link. Anyone can type one, so anything odd is null. */
+export function parseBetLink(oddsPart: string, stakePart: string): Bet | null {
+  const match = /^(\d{1,15})-(\d{1,15})$/.exec(oddsPart)
+  if (!match || !/^\d{1,9}$/.test(stakePart)) return null
+  return toBet(Number(match[1]), Number(match[2]), Number(stakePart))
+}

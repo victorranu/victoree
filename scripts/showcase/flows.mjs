@@ -1,8 +1,11 @@
 // What a person would do on each page, and what must be true afterwards. Every check that fails is
 // collected, so one run shows everything that is wrong.
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { CARD, UNSURE } from './answers.mjs'
 import { sleep } from './browser.mjs'
+
+const PREVIEW_PICTURE = resolve(import.meta.dirname, '../../docs/screenshots/bet-preview.png')
 
 const range = (count) => Array.from({ length: count }, (_, index) => index)
 
@@ -18,19 +21,78 @@ export async function odds({ device, origin, check, shoot }) {
   await device.open(`${origin}/odds`)
   const values = () =>
     device.evaluate(`[...document.querySelectorAll('main input')].map((input) => input.value)`)
-  check.equal('Odds: 20¢ converts exactly', await values(), [
-    '20',
-    '20',
+  const US = 'US oddsLike +270 or -150'
+  check.equal('Odds: 20% converts exactly', await values(), [
     '+400',
+    '20',
+    '20',
     '5.00',
     '4:1',
     '10',
   ])
   await device.seesText('Risk $10.00 to win $40.00 profit, for a $50.00 total payout.')
-  await device.type('American' + 'Profit on $100, or what wins $100', '-150')
-  check.equal('Odds: American −150 is 60¢', (await values()).slice(0, 2), ['60', '60'])
-  await device.tap('20¢')
+  await device.type(US, '-150')
+  check.equal('Odds: US −150 is 60%', (await values())[1], '60')
+  await device.type(US, '+270')
+  check.equal('Odds: US +270 is 27.03%', (await values())[1], '27.03')
+
+  await device.tap('Save bet')
+  await device.seesText('$10.00 pays $37.00')
+  await device.open(`${origin}/odds`)
+  check.equal('Odds: a typed bet is still there after a reload', (await values())[0], '+270')
+  await device.tap('20%')
+  await device.tap('+270 (27.03%)$10.00 pays $37.00')
+  check.equal('Odds: a saved bet opens again', (await values()).slice(0, 2), ['+270', '27.03'])
   await shoot('odds', '/odds')
+}
+
+/** What a chat app does with a shared bet, then what the friend who taps it sees. */
+export async function sharedBet({ device, origin, check, shoot }) {
+  const link = `${origin}/odds/bet/10-37/1000`
+  const page = await (await fetch(link)).text() // no code runs, just like a chat app
+  const tag = (name) => new RegExp(`property="og:${name}" content="([^"]*)"`).exec(page)?.[1]
+  check.equal(
+    'Shared bet: the preview says the odds and the money',
+    [tag('title'), tag('description')],
+    ['+270 (27.03% chance)', 'Risk $10.00 to win $27.00. Total payout $37.00.'],
+  )
+  const picture = await fetch(tag('image').replaceAll('&amp;', '&'))
+  const bytes = Buffer.from(await picture.arrayBuffer())
+  check.equal(
+    'Shared bet: the preview picture is a 1200 by 630 PNG',
+    [picture.headers.get('content-type'), bytes.readUInt32BE(16), bytes.readUInt32BE(20)],
+    ['image/png', 1200, 630],
+  )
+  writeFileSync(PREVIEW_PICTURE, bytes)
+
+  await device.open(link)
+  const values = () =>
+    device.evaluate(`[...document.querySelectorAll('main input')].map((input) => input.value)`)
+  check.equal('Shared bet: the link opens the same bet', await values(), [
+    '+270',
+    '27.03',
+    '27.03',
+    '3.70',
+    '27:10',
+    '10',
+  ])
+  await device.evaluate(
+    `navigator.clipboard.writeText = async (text) => { window.__copied = text }`,
+  )
+  await device.evaluate(`Object.defineProperty(navigator, 'share', { value: undefined })`)
+  await device.tap('Share bet')
+  check.equal(
+    'Shared bet: Share sends only the link',
+    await device.waitFor('window.__copied'),
+    link,
+  )
+  await shoot('odds-shared', '/odds/bet/10-37/1000')
+  await device.type('US oddsLike +270 or -150', '+300')
+  check.equal(
+    'Shared bet: changing it leaves the old link and keeps typing in the box',
+    await device.evaluate('[location.pathname, document.activeElement.value]'),
+    ['/odds', '+300'],
+  )
 }
 
 async function addPlayers(device, names) {

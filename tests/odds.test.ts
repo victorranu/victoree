@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatOdds, parseOdds, payout, type OddsField } from '../shared/odds.js'
+import {
+  betPath,
+  formatOdds,
+  parseBetLink,
+  parseOdds,
+  payout,
+  toBet,
+  type OddsField,
+} from '../shared/odds.js'
 
 describe('odds (DEC-007)', () => {
   it('20¢ per contract is +400, 5.00 and 4:1, and $10 wins $40 for a $50 payout', () => {
@@ -65,4 +73,39 @@ describe('odds (DEC-007)', () => {
     ['fractional', '1:0'],
     ['fractional', '1:2:3'],
   ])('%s %j is not usable yet', (field, text) => expect(parseOdds(field, text)).toBeNull())
+
+  it('converts US odds and percent both ways', () => {
+    const fromUs = parseOdds('american', '+270')!
+    expect(formatOdds(fromUs)).toMatchObject({ percent: '27.03', american: '+270' })
+    expect(formatOdds(parseOdds('percent', '27')!)).toMatchObject({ american: '+270' })
+    expect(payout(fromUs, 1000)).toEqual({ profitCents: 2700, totalCents: 3700 })
+  })
+})
+
+describe('bet links', () => {
+  it.each<[OddsField, string]>([
+    ['american', '+270'],
+    ['american', '-150'],
+    ['percent', '33.3'],
+    ['fractional', '7:2'],
+    ['decimal', '3.75'],
+  ])('%s %s survives the trip through a link exactly', (field, text) => {
+    const odds = parseOdds(field, text)!
+    const [, , , oddsPart, stakePart] = betPath({ odds, stakeCents: 1050 }).split('/')
+    expect(parseBetLink(oddsPart, stakePart)).toEqual({ odds, stakeCents: 1050 })
+  })
+
+  it.each([
+    ['10-37', '0'],
+    ['10-37', '-5'],
+    ['10-37', '9999999999'],
+    ['37-10', '1000'],
+    ['0-5', '1000'],
+    ['1-999999999999999', '999999999'],
+    ['+270', '1000'],
+    ['<b>', '1000'],
+    ['10-37', '10.5'],
+  ])('refuses %s with stake %s', (odds, stake) => expect(parseBetLink(odds, stake)).toBeNull())
+
+  it('refuses a stake that is not whole cents', () => expect(toBet(1, 5, 10.5)).toBeNull())
 })

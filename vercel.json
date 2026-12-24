@@ -6,10 +6,16 @@
     { "source": "/g/:slug", "destination": "/arcade/g/:slug", "permanent": true },
     { "source": "/about-us", "destination": "/about", "permanent": true }
   ],
-  "rewrites": [{ "source": "/((?!api/|assets/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    {
+      "source": "/odds/bet/:odds/:stake",
+      "destination": "/api/odds/bet?odds=:odds&stake=:stake"
+    },
+    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+  ],
   "headers": [
     {
-      "source": "/((?!forge-runtime).*)",
+      "source": "/((?!forge-runtime|video).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -29,6 +35,17 @@
         },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/video.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; style-src 'unsafe-inline'; frame-src https://www.youtube-nocookie.com; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+        },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
       ]
     }
   ]

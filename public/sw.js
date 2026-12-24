@@ -9,7 +9,9 @@ async function pageFirst(request) {
   const cache = await caches.open(CACHE)
   try {
     const response = await fetch(request)
-    if (response.ok) await cache.put('/', response.clone())
+    // A shared bet carries its own preview tags, so it must not become the saved front page.
+    const isBet = new URL(request.url).pathname.startsWith('/odds/bet/')
+    if (response.ok && !isBet) await cache.put('/', response.clone())
     return response
   } catch (error) {
     const saved = await cache.match('/')

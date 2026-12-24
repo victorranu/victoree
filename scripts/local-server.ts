@@ -80,11 +80,18 @@ async function sendResponse(response: Response, res: ServerResponse): Promise<vo
   res.end()
 }
 
+/** The shared bet rewrite in vercel.json: these pages come from a function, for their preview tags. */
+function betRewrite(url: string): string {
+  const match = /^\/odds\/bet\/([^/?]+)\/([^/?]+)\/?(?:\?.*)?$/.exec(url)
+  return match ? `/api/odds/bet?odds=${match[1]}&stake=${match[2]}` : url
+}
+
 type Handler = (request: Request) => Promise<Response>
 
 function apiMiddleware(loader: ViteDevServer): Connect.NextHandleFunction {
   return (req, res, next) => {
-    const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
+    req.url = betRewrite(req.url ?? '/')
+    const { pathname } = new URL(req.url, 'http://localhost')
     if (!pathname.startsWith('/api/')) return next()
     const file = functionFile(pathname)
     const run = async () => {
@@ -102,11 +109,12 @@ function apiMiddleware(loader: ViteDevServer): Connect.NextHandleFunction {
 
 /** Applies the headers in vercel.json, so local runs prove the deployed policy. */
 function headerMiddleware(isMainPolicyOn: boolean): Connect.NextHandleFunction {
-  const [main, forge] = vercelConfig.headers
+  const [main, forge, video] = vercelConfig.headers
   return (req, res, next) => {
-    const isForge = (req.url ?? '').startsWith('/forge-runtime')
+    const url = req.url ?? ''
+    const own = url.startsWith('/forge-runtime') ? forge : url.startsWith('/video') ? video : null
     // Hot reload needs inline scripts and a web socket, so the main policy is off in dev only.
-    const rule = isForge ? forge : isMainPolicyOn ? main : null
+    const rule = own ?? (isMainPolicyOn ? main : null)
     // Even in dev, a Forge game must not be able to send its own frame to another site.
     if (!rule) res.setHeader('Content-Security-Policy', "frame-src 'self'")
     for (const { key, value } of rule?.headers ?? []) res.setHeader(key, value)

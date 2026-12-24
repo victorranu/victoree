@@ -14,7 +14,8 @@ Run it: `npm install`, then `npm run dev`, then open <http://localhost:5173>.
 5. **Poker.** Tap Buy in for everyone, add a rebuy, and enter chips that do not add up. It says so before
    anyone pays.
 6. **Focus.** Start a timer and go to another page. It keeps running and logs itself.
-7. **Odds.** Type in any box. The rest follow.
+7. **Odds.** Type +270 in US odds and the chance follows, or the other way around. Save the bet, or share
+   it and send the link.
 
 ## Pictures
 
@@ -111,6 +112,14 @@ came from scripted answers, not from a live AI model.
 | --- | --- | --- | --- |
 | <img src="screenshots/odds-phone-light.jpg" width="150"> | <img src="screenshots/odds-phone-dark.jpg" width="150"> | <img src="screenshots/odds-desktop-light.jpg" width="300"> | <img src="screenshots/odds-desktop-dark.jpg" width="300"> |
 
+### A shared bet, and the preview picture chat apps show
+
+<img src="screenshots/bet-preview.png" width="450">
+
+| Phone, light | Phone, dark | Desktop, light | Desktop, dark |
+| --- | --- | --- | --- |
+| <img src="screenshots/odds-shared-phone-light.jpg" width="150"> | <img src="screenshots/odds-shared-phone-dark.jpg" width="150"> | <img src="screenshots/odds-shared-desktop-light.jpg" width="300"> | <img src="screenshots/odds-shared-desktop-dark.jpg" width="300"> |
+
 ### About
 
 | Phone, light | Phone, dark | Desktop, light | Desktop, dark |
@@ -121,8 +130,8 @@ came from scripted answers, not from a live AI model.
 
 | Check | Result |
 | --- | --- |
-| `npm run test` | 173 of 173 passed |
-| `npm run showcase`, in Chrome | 27 of 27 passed, 22 seconds |
+| `npm run test` | 199 of 199 passed |
+| `npm run showcase`, in Chrome | 35 of 35 passed, 22 seconds |
 | `npm run lint`, `npm run build` | Pass |
 | `npm run check:secrets` | No credentials in the build |
 
@@ -130,7 +139,7 @@ The browser run plays all four games, builds and plays a Forge game, sends forge
 hand-calculated 18-hole round, corrects a scanned card, fixes a chip mismatch, and finishes a Focus
 session with no signal. A hostile game tries 16 ways out of the sandbox and gets none.
 
-**Not checked:** real Claude answers, Safari or a physical phone, Turso, and Vercel. See `HANDOFF.md`.
+**Not checked:** previews inside WhatsApp and iMessage, real Claude answers, Safari or a physical phone, Turso, and Vercel. See `HANDOFF.md`.
 
 ## Deployment checklist
 
@@ -141,12 +150,13 @@ Nothing here has been done. Do step 1 first.
    does not meet that. Ask IT and the AI Governance Board (data-ai-governance@proterra.com) for a written
    answer on whether this personal project is in scope, and where it may live. Do not push, host or
    connect cloud accounts until then.
-2. Replace the About placeholders. Label AI-generated content where you publish it.
+2. Label AI-generated content where you publish it.
 3. Push to a private repository and check that CI is green. CI has never run.
 4. Turso: create the database and a token for it. Rotate the old world-circuit token.
 5. Vercel: import the repository. Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `ANTHROPIC_API_KEY`,
    `AI_MONTHLY_CAP_USD` and `IP_HASH_SALT` as server-side variables. Never start a name with `VITE_`.
 6. Set a spending limit on the Anthropic key too.
 7. Run `npm run db:migrate` against the Turso database.
-8. On the preview address: play a game, build a Forge game, scan a card, and check the headers.
-9. Point victorranu.com at Vercel and repeat step 8 there.
+8. On the preview address: play a game, build a Forge game, scan a card, and check the headers. Shared bets need a public
+   address, so turn off preview protection or test them after step 9.
+9. Point victorranu.com at Vercel and repeat step 8 there. Send a bet link in WhatsApp and iMessage.

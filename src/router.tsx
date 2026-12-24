@@ -28,7 +28,15 @@ export const router = createBrowserRouter([
       { path: '/golf', element: <GolfPage /> },
       { path: '/poker', element: <PokerPage /> },
       { path: '/focus', element: <FocusPage /> },
-      { path: '/odds', element: <OddsPage /> },
+      {
+        // One page for both, so the box being typed in keeps its focus when the address changes.
+        path: '/odds',
+        element: <OddsPage />,
+        children: [
+          { index: true, element: null },
+          { path: 'bet/:odds/:stake', element: null },
+        ],
+      },
       { path: '/about', element: <AboutPage /> },
       { path: '*', element: <NotFound /> },
     ],

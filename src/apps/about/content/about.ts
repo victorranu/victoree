@@ -1,30 +1,28 @@
-/**
- * Everything on the About page. Edit the words here. The layout never needs to change.
- * Anything with isPlaceholder: true shows a "placeholder" tag on the page until it is replaced.
- */
+/** Everything on the About page. Edit the words here. The layout never needs to change. */
 
 export interface Quote {
   text: string
-  author: string
+  author?: string
   note?: string
-  isPlaceholder?: boolean
 }
 
-export const BIO: { isPlaceholder: boolean; paragraphs: string[] } = {
-  isPlaceholder: true,
-  paragraphs: [
-    'Two or three sentences about Victor go here: the work, where home is, and what is worth being curious about right now.',
-    'Then a line about why this site exists, and what to try first.',
-  ],
-}
-
-export const QUOTES: Quote[] = [
-  {
-    text: 'Victor’s favorite quote goes here. It is set large, like a poster.',
-    author: 'Author',
-    note: 'Why it matters, in one line.',
-    isPlaceholder: true,
-  },
-  { text: 'A second quote goes here.', author: 'Author', isPlaceholder: true },
-  { text: 'A third quote goes here.', author: 'Author', isPlaceholder: true },
+export const BIO: readonly string[] = [
+  'Fun tools make for fun projects. Enjoy your time here 🙂 Comment, like, subscribe, and stay tuned for what’s next.',
+  'This site is for the doers, for the square pegs in the round holes.',
 ]
+
+export const QUOTES: readonly Quote[] = [
+  {
+    text: 'Good artists copy, great artists steal.',
+    author: 'Pablo Picasso',
+    note: 'This was Steve Jobs’s favorite quote. I love it too. Absorb the great ideas, then use that knowledge and those experiences to create something new.',
+  },
+  { text: 'Learning comes from struggle, not memorization. Start the project.' },
+  { text: 'You play the game, you get better at the game.' },
+]
+
+/** The video itself is set in public/video.html. */
+export const VIDEO = {
+  title: 'Fred again.. in SF',
+  url: 'https://www.youtube.com/watch?v=GiXKukOtmeE',
+}

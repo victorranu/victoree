@@ -71,14 +71,16 @@ function TabBar() {
 }
 
 export function Shell() {
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  // Set when only the address changes while someone is typing, so the page must not jump.
+  const isSamePage = (state as { isSamePage?: boolean } | null)?.isSamePage === true
   const [isYouOpen, setIsYouOpen] = useState(false)
   const app = appAt(pathname)
 
   useEffect(() => {
     document.title = app.path === '/' ? 'Victor Ranu' : `${app.name} · Victor Ranu`
-    window.scrollTo(0, 0)
-  }, [app, pathname])
+    if (!isSamePage) window.scrollTo(0, 0)
+  }, [app, pathname, isSamePage])
 
   return (
     <div
