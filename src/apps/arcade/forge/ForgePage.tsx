@@ -10,7 +10,7 @@ import { ArcadeNav } from '../ArcadeNav'
 
 const IDEAS = [
   'Vent heat from a battery pack before it boils over',
-  'Catch falling lemons in a bucket, miss three and you are out',
+  'Hop a cable car over potholes, one crash and you are out',
   'Park a tiny EV on the charger before time runs out',
 ]
 

@@ -8,7 +8,7 @@ Run it: `npm install`, then `npm run dev`, then open <http://localhost:5173>.
    top right to switch to dark mode.
 2. **Arcade.** Tap "Play a 60-second game". Finish a run and see your rank for the week and all time.
    Scroll for the next game.
-3. **Make a game.** With an API key, type one sentence and watch the build.
+3. **Make a game.** Play Lemon Drop from the list. With an API key, type one sentence and watch the build.
 4. **Golf.** Name the players, tap Start scoring, enter two holes with a wolf choice, then open Payout.
    Change a price in Setup and Payout follows.
 5. **Poker.** Tap Buy in for everyone, add a rebuy, and enter chips that do not add up. It says so before
@@ -140,8 +140,8 @@ came from scripted answers, not from a live AI model.
 
 | Check | Result |
 | --- | --- |
-| `npm run test` | 205 of 205 passed |
-| `npm run showcase`, in Chrome | 40 of 40 passed, about 30 seconds |
+| `npm run test` | 207 of 207 passed |
+| `npm run showcase`, in Chrome | 42 of 42 passed, about 30 seconds |
 | `npm run lint`, `npm run build` | Pass |
 | `npm run check:secrets` | No credentials in the build |
 

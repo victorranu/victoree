@@ -1,11 +1,9 @@
 import type { ForgeSpec } from '../../shared/forge.js'
 
 /**
- * A hand-written Forge game. It is the example the model learns from, and it is always playable, so
- * Forge has something to show before anyone adds an AI key.
+ * A complete, hand-written game that Claude is shown before it writes a new one. People play Heat Sink
+ * in the arcade instead, from src/apps/arcade/games/heat-sink.
  */
-export const EXAMPLE_PUBLIC_ID = 'heat-sink'
-
 export const EXAMPLE_SPEC: ForgeSpec = {
   title: 'Heat Sink',
   instructions: 'Tap the hottest cell to cool it. One cell hits 100° and it is over.',

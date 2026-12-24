@@ -1,20 +1,20 @@
 import type { ForgeGame, ForgeGameSummary, ForgeSpec } from '../../shared/forge.js'
 import { FORGE_GAME_ID_PREFIX, FORGE_PUBLIC_ID } from '../../shared/forge.js'
 import { getDb } from './db.js'
-import { EXAMPLE_CODE, EXAMPLE_PUBLIC_ID, EXAMPLE_SPEC } from './forge-example.js'
+import { DEMO_CODE, DEMO_PUBLIC_ID, DEMO_SPEC } from './forge-demo.js'
 
-const EXAMPLE: ForgeGame = {
-  publicId: EXAMPLE_PUBLIC_ID,
-  title: EXAMPLE_SPEC.title,
+const DEMO: ForgeGame = {
+  publicId: DEMO_PUBLIC_ID,
+  title: DEMO_SPEC.title,
   creator: 'World Circuit',
-  spec: EXAMPLE_SPEC,
-  code: EXAMPLE_CODE,
+  spec: DEMO_SPEC,
+  code: DEMO_CODE,
 }
 const RECENT_COUNT = 8
 
 /** A playable Forge game, or null when it does not exist or was hidden. */
 export async function findForgeGame(publicId: string): Promise<ForgeGame | null> {
-  if (publicId === EXAMPLE_PUBLIC_ID) return EXAMPLE
+  if (publicId === DEMO_PUBLIC_ID) return DEMO
   if (!FORGE_PUBLIC_ID.test(publicId)) return null
   const { rows } = await getDb().execute({
     sql: `SELECT g.spec, g.code, d.moniker FROM forge_games g LEFT JOIN devices d ON d.id = g.device_id
@@ -32,7 +32,7 @@ export async function findForgeGame(publicId: string): Promise<ForgeGame | null>
   }
 }
 
-/** Newest games that someone has finished at least once, so broken ones never show up here. */
+/** Newest games that someone has finished at least once, so broken ones never show up, then the demo. */
 export async function recentForgeGames(): Promise<ForgeGameSummary[]> {
   const { rows } = await getDb().execute({
     sql: `SELECT g.public_id, g.spec, d.moniker FROM forge_games g LEFT JOIN devices d ON d.id = g.device_id
@@ -46,5 +46,5 @@ export async function recentForgeGames(): Promise<ForgeGameSummary[]> {
     title: (JSON.parse(String(row.spec)) as ForgeSpec).title,
     creator: String(row.moniker ?? 'World Circuit'),
   }))
-  return [...made, { publicId: EXAMPLE.publicId, title: EXAMPLE.title, creator: EXAMPLE.creator }]
+  return [...made, { publicId: DEMO.publicId, title: DEMO.title, creator: DEMO.creator }]
 }

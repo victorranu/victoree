@@ -1,6 +1,7 @@
 import { createContext, Script } from 'node:vm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDb } from '../api/_lib/db.js'
+import { DEMO_CODE } from '../api/_lib/forge-demo.js'
 import { EXAMPLE_CODE } from '../api/_lib/forge-example.js'
 import { GET as leaderboard } from '../api/arcade/leaderboard.js'
 import { POST as startPlay } from '../api/arcade/plays.js'
@@ -67,7 +68,7 @@ describe('Forge', () => {
 
     // Not listed until someone finishes a run, so broken games stay out of sight.
     const listed = async () => (await call(recent, '/api/forge', { token })).body
-    expect((await listed()).recent.map((g: { title: string }) => g.title)).toEqual(['Heat Sink'])
+    expect((await listed()).recent.map((g: { title: string }) => g.title)).toEqual(['Lemon Drop'])
     const gameId = `forge:${publicId}`
     const { body: ticket } = await call(startPlay, '/api/arcade/plays', { token, body: { gameId } })
     advanceClock(5000)
@@ -80,7 +81,7 @@ describe('Forge', () => {
     ).toMatchObject([{ score: 7 }])
     expect(await listed()).toMatchObject({
       left: 2,
-      recent: [{ title: 'Cell Stacker', creator: moniker }, { title: 'Heat Sink' }],
+      recent: [{ title: 'Cell Stacker', creator: moniker }, { title: 'Lemon Drop' }],
     })
   })
 
@@ -171,19 +172,37 @@ describe('Forge', () => {
     })
   })
 
-  it('ships an example that passes its own checks and really ends', () => {
-    expect(codeProblems(EXAMPLE_CODE)).toEqual([])
+  it.each([
+    ['example', EXAMPLE_CODE],
+    ['demo', DEMO_CODE],
+  ])('ships an %s game that passes its own checks and really ends', (_, code) => {
+    expect(codeProblems(code)).toEqual([])
     let final: number | null = null
     const context = createContext({
-      wc: { size: 600, random: () => 0.5, gameOver: (score: number) => (final = score) },
+      wc: { size: 600, random: () => 0.5, gameOver: (score: number) => (final ??= score) },
     })
-    const game = new Script(`${EXAMPLE_CODE};createGame(wc)`).runInContext(context)
+    const game = new Script(`${code};createGame(wc)`).runInContext(context)
     game.update(1)
     expect(final).toBeNull() // waits for the first tap
     game.down(100, 100)
-    for (let i = 0; i < 6000 && final === null; i += 1) game.update(1 / 60)
-    expect(final).toBeGreaterThan(3)
-    expect(final).toBeLessThan(60)
+    let seconds = 0
+    for (; seconds < 60 && final === null; seconds += 1 / 60) game.update(1 / 60)
+    expect(final).not.toBeNull()
+    expect(seconds).toBeGreaterThan(3)
+  })
+
+  it('counts a caught lemon', () => {
+    let final: number | null = null
+    const context = createContext({
+      wc: { size: 600, random: () => 0.5, gameOver: (score: number) => (final ??= score) },
+    })
+    const game = new Script(`${DEMO_CODE};createGame(wc)`).runInContext(context)
+    game.down(300, 500) // every lemon falls in the middle, right into the bucket
+    for (let i = 0; i < 600; i += 1) game.update(1 / 60)
+    expect(final).toBeNull()
+    game.move(0)
+    for (let i = 0; i < 600; i += 1) game.update(1 / 60)
+    expect(final).toBeGreaterThan(5)
   })
 })
 

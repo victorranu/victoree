@@ -243,3 +243,9 @@ needed: scores are stored by game name.
 The score and clock sit beside the board, not above it, so they cannot overlap and the board is bigger.
 Swipes count anywhere on the game screen. This game no longer matches the world-circuit copy. A run that
 does not beat your best now says which score still counts. Boards keep one row per device.
+
+### DEC-032 · 2026-12-24 · Lemon Drop is the demo under "Make a game"
+
+Heat Sink moved to the arcade (DEC-030), so "Make a game" lists a new hand-written game instead:
+`api/_lib/forge-demo.ts`. It runs in the same sandbox as games Claude writes and is always last in the
+list. Heat Sink stays the example Claude learns from.

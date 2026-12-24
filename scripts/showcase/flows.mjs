@@ -537,6 +537,25 @@ export async function forge({ device, origin, check, shoot }) {
   )
 }
 
+/** The demo under "Make a game", for people who arrive before anyone has made one. */
+export async function forgeDemo({ device, origin, check, shoot }) {
+  await device.open(`${origin}/arcade/forge`)
+  await device.tap('Lemon Drop', { isExact: false })
+  await device.waitFor(`!!document.querySelector('iframe')`)
+  await sleep(700)
+  await device.tapAt(await device.evaluate(`window.__center(document.querySelector('iframe'))`))
+  await sleep(1700)
+  await shoot('lemon-drop', null, { stay: true })
+  await device.waitFor(SAVED, 20_000)
+  check.pass(`Forge: the demo plays to the end and saves (${await device.evaluate(RESULT)})`)
+  await device.open(`${origin}/arcade/forge`)
+  check.equal(
+    'Forge: Heat Sink is only in the arcade now',
+    await device.evaluate(`document.querySelector('main').innerText.includes('Heat Sink')`),
+    false,
+  )
+}
+
 export async function hostileForge({ device, origin, check, canary, addForgeGame }) {
   const code = readFileSync(new URL('./hostile-game.js', import.meta.url), 'utf8')
   const publicId = await addForgeGame(code.replaceAll('CANARY', canary.url))

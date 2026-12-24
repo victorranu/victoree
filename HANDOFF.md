@@ -4,8 +4,8 @@
 
 - Sweet Victoree is live at <https://www.victoreehq.com>, on Vercel with a Turso database. Code is at
   `victorranu/victoree` on GitHub. sweetvictoree.com does not point at it yet.
-- Tour, test results and deployment checklist: `docs/SHOWCASE.md`. Decisions: `DECISIONS.md` to DEC-031.
-- Added 2026-12-24: new name, Heat Sink in the arcade, Lithium Plating layout, clearer result message.
+- Tour, test results and deployment checklist: `docs/SHOWCASE.md`. Decisions: `DECISIONS.md` to DEC-032.
+- Added 2026-12-24: Lemon Drop as the "Make a game" demo, new name, Heat Sink in the arcade, Lithium Plating layout, clearer result message.
 - `.env.local` points at the cloud database, so `npm run dev` writes to the live leaderboards. Clear
   `TURSO_DATABASE_URL` there to use a local file. `npm run showcase` always uses its own database.
 
