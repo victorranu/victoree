@@ -12,7 +12,10 @@ function TopBar({ onOpenYou }: { onOpenYou: () => void }) {
   return (
     <header className="fixed inset-x-0 top-0 z-30 h-(--top) border-b border-line bg-page">
       <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link to="/" className="flex min-h-11 items-center text-[17px] font-bold tracking-tight">
+        <Link
+          to="/"
+          className="flex min-h-11 shrink-0 items-center text-[17px] font-bold tracking-tight"
+        >
           Victor Ranu
         </Link>
         <nav aria-label="Main" className="hidden gap-1 md:flex">
@@ -32,10 +35,10 @@ function TopBar({ onOpenYou }: { onOpenYou: () => void }) {
           type="button"
           onClick={onOpenYou}
           aria-haspopup="dialog"
-          className="flex min-h-11 items-center gap-2 rounded-full pr-1 text-sm font-semibold"
+          className="flex min-h-11 min-w-0 items-center gap-2 rounded-full pr-1 text-sm font-semibold"
         >
-          <span className="text-muted">Week {week.weekNo}</span>
-          <span className="rounded-full bg-soft px-3 py-1.5">
+          <span className="shrink-0 text-muted">Week {week.weekNo}</span>
+          <span className="min-w-0 truncate rounded-full bg-soft px-3 py-1.5">
             {visit?.moniker ?? (isOffline ? 'Offline' : '…')}
           </span>
         </button>

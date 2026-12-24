@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { CARD, UNSURE } from './answers.mjs'
 import { sleep } from './browser.mjs'
+import { NEIGHBORHOODS } from '../../shared/neighborhoods.ts'
 
 const PREVIEW_PICTURE = resolve(import.meta.dirname, '../../docs/screenshots/bet-preview.png')
 
@@ -517,6 +518,19 @@ export async function welcome({ device, origin, check, shoot }) {
   await device.open(`${origin}/`)
   await device.seesText(`Hi. You are ${name}.`) // still the same visit (DEC-002)
   check.pass('Welcome: the same device keeps its name')
+  await device.resize({ width: 375, height: 667, isPhone: true })
+  const shortened = await device.evaluate(`(() => {
+    const label = document.querySelector('header button span:last-child')
+    const before = label.textContent
+    const tooLong = ${JSON.stringify(NEIGHBORHOODS)}.filter((name) => {
+      label.textContent = name
+      return label.scrollWidth > label.clientWidth
+    })
+    label.textContent = before
+    return tooLong
+  })()`)
+  check.equal('Welcome: every neighborhood name fits the top bar at 375px', shortened, [])
+  await device.resize({ width: 390, height: 844, isPhone: true })
   check.equal(
     'Welcome: light is the default, even on a dark phone',
     await device.evaluate(`document.documentElement.dataset.theme`),

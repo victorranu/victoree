@@ -17,12 +17,6 @@
 - **Previews in WhatsApp and iMessage.** The tags and picture are tested, but those apps can only read a
   public address. Send yourself a bet link once the site is online.
 
-## Needs Victor
-
-1. **Hosting approval, before anything goes online.** First step in the checklist.
-2. **Wolf points:** the defaults are a common set (DEC-018). Confirm they match the group's rules.
-3. **Git email:** the new repository uses the name and email from the `payout` repository.
-
 ## Not built
 
 Automatic retry when a finished Forge game fails to start, share pictures for each game, and a script

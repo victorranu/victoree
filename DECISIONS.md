@@ -216,3 +216,10 @@ no-cookie address and loads only when someone scrolls near it.
 
 Victor loves it. It is a hand-written Forge game in `api/_lib/forge-example.ts`, part of the code and not
 a database row, so it is always listed. Do not remove it.
+
+### DEC-028 · 2026-12-23 · A much longer neighborhood list
+
+Victor's own list replaces the first 60 names. It lives in `shared/neighborhoods.ts`, by city. A name
+shared by several cities is used once. A plain "Downtown" carries its city. Names too long for the top
+bar of a 375px phone were shortened, and the browser check measures every name. Devices that already
+have a name keep it (DEC-002).

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getDb } from '../api/_lib/db.js'
 import { POST as visit } from '../api/visit.js'
-import { NEIGHBORHOODS } from '../shared/monikers.js'
+import { NEIGHBORHOODS } from '../shared/neighborhoods.js'
 import { advanceClock, call, newDevice, setClock, useTestDatabase } from './api-helpers.js'
 
 useTestDatabase()

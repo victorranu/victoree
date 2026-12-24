@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CORE_SCORE_RULES, rankValues, rejectReason } from '../shared/arcade.js'
 import { codeProblems, formatForgeScore, parseForgeSpec } from '../shared/forge.js'
-import { monikerFor, NEIGHBORHOODS, pickNeighborhood } from '../shared/monikers.js'
+import { monikerFor, pickNeighborhood } from '../shared/monikers.js'
+import { NEIGHBORHOODS } from '../shared/neighborhoods.js'
 import { GAMES } from '../src/apps/arcade/games/registry'
 
 describe('score rules', () => {
@@ -70,6 +71,9 @@ describe('Forge code checks', () => {
 describe('neighborhood names', () => {
   it('are unique and picked least-used first', () => {
     expect(new Set(NEIGHBORHOODS).size).toBe(NEIGHBORHOODS.length)
+    // Tidy names only: a digit at the end would read like "Mission 2", and long ones do not fit.
+    expect(NEIGHBORHOODS.filter((name) => !/^[A-Z][A-Za-z.’&\- ]{2,25}$/.test(name))).toEqual([])
+    expect(NEIGHBORHOODS).not.toContain('Downtown')
     const used = new Map(NEIGHBORHOODS.map((name) => [name as string, 1]))
     used.delete('Niles')
     expect(pickNeighborhood(used, 0.99)).toBe('Niles')
