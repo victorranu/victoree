@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { NotFound, PageError } from './app/ErrorPages'
 import { Shell } from './app/Shell'
 import { HomePage } from './apps/home/HomePage'
@@ -24,6 +24,8 @@ export const router = createBrowserRouter([
       { path: '/arcade/g/:slug', element: <ArcadePage /> },
       { path: '/arcade/leaderboard', element: <BoardsPage /> },
       { path: '/arcade/forge', element: <ForgePage /> },
+      // Heat Sink moved into the arcade, so it has one leaderboard (DEC-030).
+      { path: '/arcade/forge/heat-sink', element: <Navigate to="/arcade/g/heat-sink" replace /> },
       { path: '/arcade/forge/:publicId', element: <ForgeGamePage /> },
       { path: '/golf', element: <GolfPage /> },
       { path: '/poker', element: <PokerPage /> },

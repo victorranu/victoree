@@ -22,7 +22,7 @@ function previewTags(bet: Bet, origin: string): string {
     `<title>${title}</title>`,
     `<meta name="description" content="${text}" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="Victor Ranu" />`,
+    `<meta property="og:site_name" content="Sweet Victoree" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${text}" />`,
     `<meta property="og:url" content="${origin}${betPath(bet)}" />`,

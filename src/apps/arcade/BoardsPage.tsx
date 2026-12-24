@@ -18,7 +18,7 @@ export default function BoardsPage() {
       <p className="mt-1 mb-6 text-muted">
         {formatWeekKey(week.weekKey)}. Everyone starts fresh on Sunday at midnight, Pacific time.
       </p>
-      <div role="tablist" aria-label="Game" className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div role="tablist" aria-label="Game" className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {GAMES.map((entry) => (
           <button
             key={entry.id}

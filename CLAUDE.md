@@ -1,4 +1,4 @@
-# CLAUDE.md · victor-ranu (victorranu.com)
+# CLAUDE.md · Sweet Victoree (sweetvictoree.com)
 
 Victor's personal site: one cohesive web app that brings together World Circuit (arcade + Forge),
 Focus (Pomodoro), Golf payout, Poker payout, Odds, and About. No logins. Every device gets a

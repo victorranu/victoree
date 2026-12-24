@@ -7,6 +7,7 @@ import { sleep } from './browser.mjs'
 import { NEIGHBORHOODS } from '../../shared/neighborhoods.ts'
 
 const PREVIEW_PICTURE = resolve(import.meta.dirname, '../../docs/screenshots/bet-preview.png')
+const LITHIUM_PICTURE = resolve(import.meta.dirname, '../../docs/screenshots/lithium-phone.jpg')
 
 const range = (count) => Array.from({ length: count }, (_, index) => index)
 
@@ -367,6 +368,58 @@ export async function lithiumPlating({ device, origin, check }) {
   await device.waitFor(SAVED)
   check.pass(
     `Arcade: Lithium Plating plays to the end and saves (${await device.evaluate(RESULT)})`,
+  )
+}
+
+/** A phone in Safari, with the address bar taking its share of the height. */
+export async function lithiumOnPhone({ device, origin, check }) {
+  await device.resize({ width: 393, height: 660, isPhone: true })
+  const at = await openGame(device, origin, 'lithium-plating', 'Lithium Plating')
+  const { spills, touching } = await device.evaluate(`(() => {
+    const screen = document.querySelector('section[aria-label="Lithium Plating"] .game-screen')
+    const frame = screen.getBoundingClientRect()
+    const inside = [...screen.querySelectorAll('div, canvas')].map((part) => part.getBoundingClientRect())
+    const board = screen.querySelector('canvas').getBoundingClientRect()
+    const words = [...screen.querySelectorAll('.font-mono, .font-semibold')].map((part) => part.getBoundingClientRect())
+    return {
+      spills: inside.some((box) => box.left < frame.left || box.right > frame.right || box.bottom > frame.bottom),
+      touching: words.some((box) => box.right > board.left && box.left < board.right),
+    }
+  })()`)
+  check.equal(
+    'Arcade: Lithium Plating score and clock stay clear of the board',
+    [spills, touching],
+    [false, false],
+  )
+  await device.screenshot(LITHIUM_PICTURE)
+  await device.tapAt(await at(0.5, 0.5))
+  await device.waitFor(
+    `/5\\ds/.test(document.querySelector('section[aria-label="Lithium Plating"]').innerText)`,
+  )
+  check.pass('Arcade: Lithium Plating starts with a tap on a phone')
+}
+
+export async function heatSink({ device, origin, check, shoot }) {
+  const at = await openGame(device, origin, 'heat-sink', 'Heat Sink')
+  await device.tapAt(await at(0.5, 0.5))
+  await sleep(1500)
+  await shoot('heat-sink', null, { stay: true })
+  // Cool every cell once, so this run lasts clearly longer than the next one.
+  for (const y of [0.2, 0.5, 0.8])
+    for (const x of [0.2, 0.5, 0.8]) await device.tapAt(await at(x, y))
+  await device.waitFor(SAVED, 20_000)
+  const best = await device.evaluate(RESULT)
+  check.pass(`Arcade: Heat Sink plays to the end and saves (${best})`)
+
+  await device.tap('Play again')
+  await sleep(300)
+  await device.tapAt(await at(0.2, 0.2))
+  await device.waitFor(SAVED, 20_000)
+  const said = await device.evaluate(`document.querySelector('dialog[open]').innerText`)
+  check.equal(
+    'Arcade: a lower score says which score still counts',
+    said.includes(`Your best this week is still ${best}.`),
+    true,
   )
 }
 

@@ -100,6 +100,11 @@ export function Leaderboard({
             </tbody>
           </table>
         )}
+        {board && board.rows.length > 0 && (
+          <p className="pt-3 text-sm text-muted">
+            Each neighborhood shows once, with its best score.
+          </p>
+        )}
         {isOutsideTop && board.you && (
           <p className="py-3 font-semibold text-accent">
             You are #{board.you.rank} with {format(board.you.score, board.you.tiebreak).score}

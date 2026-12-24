@@ -37,7 +37,7 @@ export function ResultSheet({
         <p aria-live="polite" className="mt-2 min-h-6 font-semibold text-accent">
           {run.status === 'saving' && <span className="text-muted">Saving…</span>}
           {saved &&
-            `${saved.isWeekBest ? 'Your best this week. ' : ''}#${saved.week.rank} this week, #${saved.allTime.rank} all time`}
+            `${saved.isWeekBest ? 'Your best this week.' : `Your best this week is still ${format(saved.week.score, saved.week.tiebreak).score}.`} #${saved.week.rank} this week, #${saved.allTime.rank} all time`}
         </p>
       </div>
       {run.status === 'unsaved' && (

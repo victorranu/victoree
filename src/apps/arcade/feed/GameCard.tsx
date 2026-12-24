@@ -9,14 +9,15 @@ import { useRun } from '../useRun'
 import { GameFrame } from './GameFrame'
 
 /**
- * How much taller than wide each game's screen is, and the fixed height of any text around it, so
- * the whole game always fits (Law 1). Lithium Plating sizes its own board from the window.
+ * How much taller than wide each game's board is, and the fixed size of any text above or beside
+ * it, so the whole game always fits (Law 1).
  */
-const SCREEN: Record<string, { ratio: number; extraPx: number }> = {
+const SCREEN: Record<string, { ratio: number; extraPx: number; sidePx?: number }> = {
   'dendrite-dodge': { ratio: 1, extraPx: 36 },
   'electrolyte-flow': { ratio: 1, extraPx: 0 },
   'fast-charger': { ratio: 1.25, extraPx: 0 },
-  'lithium-plating': { ratio: 2, extraPx: 72 },
+  'heat-sink': { ratio: 1, extraPx: 0 },
+  'lithium-plating': { ratio: 2, extraPx: 0, sidePx: 160 },
 }
 const SCREEN_PADDING_PX = 16
 
@@ -68,9 +69,9 @@ export function GameCard({ definition }: { definition: GameDefinition }) {
     score: formatScore(definition, score),
     detail: formatTiebreak(definition, tiebreak),
   })
-  const { ratio, extraPx } = SCREEN[definition.id]
+  const { ratio, extraPx, sidePx = 0 } = SCREEN[definition.id]
   const screenStyle = {
-    maxWidth: `min(600px, calc((var(--feed) - 13.5rem - ${extraPx + SCREEN_PADDING_PX}px) / ${ratio} + ${SCREEN_PADDING_PX}px))`,
+    maxWidth: `min(600px, calc((var(--feed) - 13.5rem - ${extraPx + SCREEN_PADDING_PX}px) / ${ratio} + ${SCREEN_PADDING_PX + sidePx}px))`,
   } as CSSProperties
 
   return (

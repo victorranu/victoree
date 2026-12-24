@@ -1,19 +1,19 @@
 # Handoff
 
-## Current state (2026-12-23)
+## Current state (2026-12-24)
 
-- The whole site is built and runs locally: `npm install`, `npm run dev`, <http://localhost:5173>.
-- Tour, test results and deployment checklist: `docs/SHOWCASE.md`.
-- Decisions made during the build: `DECISIONS.md` DEC-014 to DEC-027.
-- Added 2026-12-23: saved and shared bets with preview pictures, About page words and video.
-- Everything is committed on `main` in a new local git repository. Nothing has been pushed or deployed.
+- Sweet Victoree is live at <https://www.victoreehq.com>, on Vercel with a Turso database. Code is at
+  `victorranu/victoree` on GitHub. sweetvictoree.com does not point at it yet.
+- Tour, test results and deployment checklist: `docs/SHOWCASE.md`. Decisions: `DECISIONS.md` to DEC-031.
+- Added 2026-12-24: new name, Heat Sink in the arcade, Lithium Plating layout, clearer result message.
+- `.env.local` points at the cloud database, so `npm run dev` writes to the live leaderboards. Clear
+  `TURSO_DATABASE_URL` there to use a local file. `npm run showcase` always uses its own database.
 
 ## Not proven yet
 
 - **Real Claude calls.** No API key was available. Forge and scanning were tested against a scripted
   stand-in that speaks the same format. Try three Forge ideas and one real scorecard photo first.
 - **Real phones.** Checked in Chrome at phone size, not on an iPhone or in Safari.
-- **Turso and Vercel.** Only the local database file and local server have been used.
 - **Previews in WhatsApp and iMessage.** The tags and picture are tested, but those apps can only read a
   public address. Send yourself a bet link once the site is online.
 

@@ -55,6 +55,12 @@ describe('scores', () => {
     expect(week.you).toMatchObject({ rank: 2, score: 20 })
   })
 
+  it('keeps a Heat Sink board without any change to the database', async () => {
+    const { token, moniker } = await newDevice()
+    expect((await play(token, 'heat-sink', 21.4)).body).toMatchObject({ week: { rank: 1 } })
+    expect((await board('heat-sink', 'week')).rows[0]).toMatchObject({ moniker, score: 21.4 })
+  })
+
   it('ranks lower times first, and breaks ties by the smaller offset', async () => {
     const [a, b] = [await newDevice(), await newDevice()]
     await play(a.token, 'electrolyte-flow', 25)

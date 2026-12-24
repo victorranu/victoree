@@ -100,7 +100,7 @@ function yourBest(summary: ArcadeSummary | null): { big: string; line: string } 
   const best = summary?.games
     .filter((game) => game.you !== null)
     .sort((a, b) => a.you!.rank - b.you!.rank)[0]
-  if (!best) return { big: '4 games', line: 'One minute each. Or describe your own.' }
+  if (!best) return { big: `${GAMES.length} games`, line: 'One minute each. Or describe your own.' }
   const definition = byId.get(best.gameId)!
   return {
     big: formatScore(definition, best.you!.score),

@@ -223,3 +223,23 @@ Victor's own list replaces the first 60 names. It lives in `shared/neighborhoods
 shared by several cities is used once. A plain "Downtown" carries its city. Names too long for the top
 bar of a 375px phone were shortened, and the browser check measures every name. Devices that already
 have a name keep it (DEC-002).
+
+### DEC-029 · 2026-12-24 · The site is Sweet Victoree
+
+The name in the top bar, browser tab, home screen icon and link previews. The address will be
+sweetvictoree.com. The About page still says Victor Ranu, because that is a person. No address is written
+in the code. Phones show "Wk 52" so that every neighborhood name still fits.
+**Note:** a device's name and scores belong to a cookie for one address. Moving from victoreehq.com to
+sweetvictoree.com gives every device a new neighborhood, and old scores stay under the old names.
+
+### DEC-030 · 2026-12-24 · Heat Sink is the fifth arcade game
+
+It has its own folder in `src/apps/arcade/games/` and its own leaderboard. The Forge copy stays as the
+example Claude learns from (DEC-027), and its old address sends people to the arcade. No migration was
+needed: scores are stored by game name.
+
+### DEC-031 · 2026-12-24 · Lithium Plating layout, and clearer results
+
+The score and clock sit beside the board, not above it, so they cannot overlap and the board is bigger.
+Swipes count anywhere on the game screen. This game no longer matches the world-circuit copy. A run that
+does not beat your best now says which score still counts. Boards keep one row per device.

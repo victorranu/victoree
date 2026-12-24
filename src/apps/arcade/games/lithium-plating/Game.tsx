@@ -1,4 +1,4 @@
-import { useRef, useEffect, useCallback, useState, useImperativeHandle, forwardRef } from "react";
+import { useRef, useEffect, useLayoutEffect, useCallback, useState, useImperativeHandle, forwardRef } from "react";
 import type { GameProps, GameHandle } from "../types";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -7,7 +7,8 @@ type GamePhase = "idle" | "playing" | "result" | "over";
 // ── Constants ──────────────────────────────────────────────────────────────────
 const COLS = 10;
 const ROWS = 20;
-const DESKTOP_CELL = 28;
+const MAX_CELL = 28;
+const SIDE_PX = 80; // the score and clock beside the board. GameCard.tsx leaves room for both.
 const GAME_DURATION = 60;
 const FALL_INTERVAL = 300;
 const RESULT_DURATION = 2000;
@@ -16,7 +17,7 @@ const BG = "#0f1117";
 const GRID_LINE = "rgba(255,255,255,0.04)";
 const BORDER_COLOR = "#2a2d3a";
 const TEXT_COLOR = "#e2e4ea";
-const MUTED = "#6b7280";
+const MUTED = "#9aa1b0";
 
 const SWIPE_THRESHOLD = 25;
 const TAP_THRESHOLD = 10;
@@ -79,12 +80,21 @@ function clearRows(grid: Grid): number {
   return cleared;
 }
 
-function calcCellSize(): number {
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-  if (!isMobile) return DESKTOP_CELL;
-  const heightFit = Math.floor((window.innerHeight * 0.72) / ROWS);
-  const widthFit = Math.floor(window.innerWidth / COLS);
-  return Math.min(widthFit, heightFit);
+/** Draws centered lines, made smaller when the board is too narrow for them. */
+function drawLines(ctx: CanvasRenderingContext2D, lines: string[], centerY: number, fontPx: number, color: string) {
+  const { width } = ctx.canvas.getBoundingClientRect();
+  ctx.font = `700 ${fontPx}px sans-serif`;
+  const widest = Math.max(...lines.map((line) => ctx.measureText(line).width));
+  const size = Math.min(fontPx, (fontPx * (width - 16)) / widest);
+  const lineHeight = size * 1.35;
+  const top = centerY - (lineHeight * lines.length) / 2;
+  ctx.fillStyle = "rgba(15,17,23,0.85)";
+  ctx.fillRect(0, top - 8, width, lineHeight * lines.length + 16);
+  ctx.font = `700 ${size}px sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  lines.forEach((line, i) => ctx.fillText(line, width / 2, top + lineHeight * (i + 0.5)));
 }
 
 const GAME_KEYS = new Set([
@@ -117,16 +127,20 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
   const [timeLeft, setTimeLeft] = useState(GAME_DURATION);
   const [displayScore, setDisplayScore] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-  const [cellSize, setCellSize] = useState(calcCellSize);
+  const [cellSize, setCellSize] = useState(MAX_CELL);
+  const middleRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // The board is as big as the space between the score and the clock allows.
+  useLayoutEffect(() => {
+    const middle = middleRef.current!;
     const update = () => {
       setIsMobile(window.innerWidth < 768 || "ontouchstart" in window);
-      setCellSize(calcCellSize());
+      setCellSize(Math.max(8, Math.min(MAX_CELL, Math.floor(middle.clientWidth / COLS))));
     };
     update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    const observer = new ResizeObserver(update);
+    observer.observe(middle);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -146,6 +160,7 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
 
   const canvasW = cellSize * COLS;
   const canvasH = cellSize * ROWS;
+  const pixelRatio = Math.min(3, window.devicePixelRatio || 1); // sharp on phones
 
   // Fire onGameOver after result phase
   const finalizeGameOver = useCallback(() => {
@@ -241,6 +256,7 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
     const cs = cellSize;
     const cw = cs * COLS;
     const ch = cs * ROWS;
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, cw, ch);
 
@@ -278,33 +294,17 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
     ctx.strokeStyle = BORDER_COLOR; ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, cw-2, ch-2);
 
-    const labelSize = isMobile
-      ? Math.max(14, Math.min(16, Math.floor(cs * 0.55)))
-      : Math.max(16, Math.min(18, Math.floor(cs * 0.6)));
     ctx.save();
-    ctx.font = `700 ${labelSize}px sans-serif`;
-    ctx.fillStyle = "#ffffff";
+    ctx.font = `700 ${Math.max(11, Math.floor(cs * 0.55))}px sans-serif`;
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
     ctx.textAlign = "center";
-    ctx.fillText("CATHODE", cw/2, labelSize + 2);
+    ctx.textBaseline = "top";
+    ctx.fillText("CATHODE", cw/2, 5);
+    ctx.textBaseline = "bottom";
     ctx.fillText("ANODE", cw/2, ch - 4);
+    if (phaseRef.current === "idle")
+      drawLines(ctx, ["60 seconds", "to clear rows", isMobile ? "Tap to start" : "Press any key"], ch / 2, 18, "#ffffff");
     ctx.restore();
-
-    if (phaseRef.current === "idle") {
-      const minPx = isMobile ? 14 : 18;
-      const maxPx = isMobile ? 16 : 20;
-      const fontPx = Math.max(minPx, Math.min(maxPx, Math.floor(cs * 0.5)));
-      const lineGap = Math.round(fontPx * 1.3);
-      const line1 = "60 seconds to clear rows";
-      const line2 = isMobile ? "Tap to start!" : "Press any key to start!";
-      ctx.save();
-      ctx.fillStyle = "rgba(15,17,23,0.85)";
-      ctx.fillRect(0, ch/2 - lineGap, cw, lineGap * 2 + 8);
-      ctx.font = `700 ${fontPx}px sans-serif`;
-      ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
-      ctx.fillText(line1, cw/2, ch/2);
-      ctx.fillText(line2, cw/2, ch/2 + lineGap);
-      ctx.restore();
-    }
 
     if (phaseRef.current === "result") {
       const elapsed = performance.now() - resultStartRef.current;
@@ -318,14 +318,7 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
         ctx.lineWidth = 4;
         ctx.strokeRect(2, 2, cw-4, ch-4);
 
-        ctx.fillStyle = "rgba(15,17,23,0.8)";
-        ctx.fillRect(0, ch/2 - 35, cw, 70);
-        ctx.font = `bold ${Math.max(16, Math.floor(cs*0.7))}px sans-serif`;
-        ctx.fillStyle = "#ef4444";
-        ctx.textAlign = "center";
-        ctx.globalAlpha = pulse;
-        ctx.fillText("🔥 BATTERY INTERNAL SHORT! 🔥", cw/2, ch/2 + 8);
-        ctx.globalAlpha = 1;
+        drawLines(ctx, ["🔥 Battery 🔥", "internal short!"], ch / 2, 22, "#ff6b6b");
         ctx.restore();
       } else {
         ctx.save();
@@ -335,19 +328,11 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
         ctx.lineWidth = 4;
         ctx.strokeRect(2, 2, cw-4, ch-4);
 
-        ctx.fillStyle = "rgba(15,17,23,0.8)";
-        ctx.fillRect(0, ch/2 - 45, cw, 90);
-        ctx.font = `bold ${Math.max(16, Math.floor(cs*0.7))}px sans-serif`;
-        ctx.fillStyle = "#22c55e";
-        ctx.textAlign = "center";
-        ctx.fillText("⚡ Battery Charged!", cw/2, ch/2 - 5);
-        ctx.font = `bold ${Math.max(14, Math.floor(cs*0.55))}px sans-serif`;
-        ctx.fillStyle = TEXT_COLOR;
-        ctx.fillText(`${scoreRef.current * 10} Lithium Intercalated`, cw/2, ch/2 + 25);
+        drawLines(ctx, ["⚡ Charged!", `${scoreRef.current * 10} ions stored`], ch / 2, 22, "#4ade80");
         ctx.restore();
       }
     }
-  }, [cellSize, isMobile]);
+  }, [cellSize, isMobile, pixelRatio]);
 
   // ── Game loop ──────────────────────────────────────────────────────────────
   const loop = useCallback(
@@ -426,7 +411,6 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     if (pausedRef.current) return;
-    e.preventDefault();
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
   }, []);
 
@@ -489,47 +473,29 @@ const Game = forwardRef<GameHandle, GameProps>(({ onGameOver, paused }, ref) => 
 
   const timerUrgent = phase === "playing" && timeLeft <= 10;
 
+  const stat = (label: string, value: string, isUrgent = false) => (
+    <div className="pt-2 text-center" style={{ width: SIDE_PX, color: isUrgent ? "#ff6b6b" : TEXT_COLOR }}>
+      <div className="text-sm font-semibold" style={{ color: isUrgent ? "#ff6b6b" : MUTED }}>{label}</div>
+      <div className="font-mono text-3xl font-bold">{value}</div>
+    </div>
+  );
+
+  // Swipes count anywhere on the game screen, so a thumb does not have to cover the board.
   return (
-    <div className="flex flex-col items-center gap-1 w-full">
-      <div className="flex justify-between w-full items-end px-1" style={{ maxWidth: canvasW }}>
-        <div>
-          <div
-            className="uppercase tracking-wider font-bold whitespace-nowrap"
-            style={{ color: MUTED, fontSize: isMobile ? 11 : 13 }}
-          >
-            Ions Stored
-          </div>
-          <div className="font-mono font-bold"
-            style={{ fontSize: isMobile ? 20 : 32, color: TEXT_COLOR, lineHeight: 1 }}>
-            {displayScore * 10}
-          </div>
-        </div>
-        <div className="text-right">
-          <div
-            className="uppercase tracking-wider font-bold whitespace-nowrap"
-            style={{ color: timerUrgent ? "#ef4444" : MUTED, fontSize: isMobile ? 11 : 13 }}
-          >
-            Charging Timer
-          </div>
-          <div className="font-mono font-bold"
-            style={{ fontSize: isMobile ? 20 : 32, color: timerUrgent ? "#ef4444" : TEXT_COLOR, lineHeight: 1 }}>
-            {timeLeft}s
-          </div>
-        </div>
+    <div
+      className="flex w-full items-start"
+      style={{ touchAction: "none" }}
+      onTouchStart={isMobile ? handleTouchStart : undefined}
+      onTouchEnd={isMobile ? handleTouchEnd : undefined}
+      onClick={() => { if (!pausedRef.current && phaseRef.current === "idle") startGame(); }}
+    >
+      {stat("Ions", String(displayScore * 10))}
+      <div ref={middleRef} className="flex min-w-0 flex-1 justify-center">
+        <canvas ref={canvasRef} width={Math.round(canvasW * pixelRatio)} height={Math.round(canvasH * pixelRatio)}
+          style={{ width: canvasW, height: canvasH, borderRadius: 8 }}
+        />
       </div>
-
-      <canvas ref={canvasRef} width={canvasW} height={canvasH}
-        onTouchStart={isMobile ? handleTouchStart : undefined}
-        onTouchEnd={isMobile ? handleTouchEnd : undefined}
-        onClick={() => { if (!isMobile && phaseRef.current === "idle") startGame(); }}
-        style={{ width: canvasW, maxWidth: "100%", borderRadius: 8, boxShadow: "0 0 40px rgba(0,0,0,0.5)", touchAction: "none" }}
-      />
-
-      {isMobile && (
-        <div style={{ color: "#ffffff", fontSize: 10, textAlign: "center" }}>
-          Swipe ← → ↓ to move · Tap to rotate
-        </div>
-      )}
+      {stat("Time", `${timeLeft}s`, timerUrgent)}
     </div>
   );
 });

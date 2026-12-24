@@ -1,4 +1,4 @@
-# victorranu.com
+# Sweet Victoree (sweetvictoree.com)
 
 ## Purpose
 

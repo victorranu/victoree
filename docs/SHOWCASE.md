@@ -8,7 +8,7 @@ Run it: `npm install`, then `npm run dev`, then open <http://localhost:5173>.
    top right to switch to dark mode.
 2. **Arcade.** Tap "Play a 60-second game". Finish a run and see your rank for the week and all time.
    Scroll for the next game.
-3. **Make a game.** Play Heat Sink from the list. With an API key, type one sentence and watch the build.
+3. **Make a game.** With an API key, type one sentence and watch the build.
 4. **Golf.** Name the players, tap Start scoring, enter two holes with a wolf choice, then open Payout.
    Change a price in Setup and Payout follows.
 5. **Poker.** Tap Buy in for everyone, add a rebuy, and enter chips that do not add up. It says so before
@@ -33,6 +33,16 @@ came from scripted answers, not from a live AI model.
 | Phone, light | Phone, dark | Desktop, light | Desktop, dark |
 | --- | --- | --- | --- |
 | <img src="screenshots/arcade-phone-light.jpg" width="150"> | <img src="screenshots/arcade-phone-dark.jpg" width="150"> | <img src="screenshots/arcade-desktop-light.jpg" width="300"> | <img src="screenshots/arcade-desktop-dark.jpg" width="300"> |
+
+### Heat Sink
+
+| Phone, light | Phone, dark | Desktop, light | Desktop, dark |
+| --- | --- | --- | --- |
+| <img src="screenshots/heat-sink-phone-light.jpg" width="150"> | <img src="screenshots/heat-sink-phone-dark.jpg" width="150"> | <img src="screenshots/heat-sink-desktop-light.jpg" width="300"> | <img src="screenshots/heat-sink-desktop-dark.jpg" width="300"> |
+
+### Lithium Plating on a phone
+
+<img src="screenshots/lithium-phone.jpg" width="200">
 
 ### After a run
 
@@ -130,20 +140,20 @@ came from scripted answers, not from a live AI model.
 
 | Check | Result |
 | --- | --- |
-| `npm run test` | 199 of 199 passed |
-| `npm run showcase`, in Chrome | 35 of 35 passed, 22 seconds |
+| `npm run test` | 205 of 205 passed |
+| `npm run showcase`, in Chrome | 40 of 40 passed, about 30 seconds |
 | `npm run lint`, `npm run build` | Pass |
 | `npm run check:secrets` | No credentials in the build |
 
-The browser run plays all four games, builds and plays a Forge game, sends forged scores, settles a
+The browser run plays all five games, builds and plays a Forge game, sends forged scores, settles a
 hand-calculated 18-hole round, corrects a scanned card, fixes a chip mismatch, and finishes a Focus
 session with no signal. A hostile game tries 16 ways out of the sandbox and gets none.
 
-**Not checked:** previews inside WhatsApp and iMessage, real Claude answers, Safari or a physical phone, Turso, and Vercel. See `HANDOFF.md`.
+**Not checked:** previews inside WhatsApp and iMessage, real Claude answers, Safari or a physical phone, and sweetvictoree.com. See `HANDOFF.md`.
 
 ## Deployment checklist
 
-Nothing here has been done. Do step 1 first.
+Written before launch. The site is now live at victoreehq.com. Step 1 still matters.
 
 1. **Get approval.** This was built with a Proterra Claude account. CYB-POL-018 asks for ServiceNow
    registration, Okta sign-in, internal-only access and an IT-approved host. A public site with no login
@@ -159,4 +169,4 @@ Nothing here has been done. Do step 1 first.
 7. Run `npm run db:migrate` against the Turso database.
 8. On the preview address: play a game, build a Forge game, scan a card, and check the headers. Shared bets need a public
    address, so turn off preview protection or test them after step 9.
-9. Point victorranu.com at Vercel and repeat step 8 there. Send a bet link in WhatsApp and iMessage.
+9. Point sweetvictoree.com at Vercel and repeat step 8 there. Send a bet link in WhatsApp and iMessage.

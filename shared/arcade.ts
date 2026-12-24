@@ -24,6 +24,7 @@ export const PLAY_EXPIRES_MS = 15 * 60_000
 const DANGER_OVERLAY_MS = 2000
 const CONNECT_CELEBRATION_MS = 1500
 const RESULT_OVERLAY_MS = 2000
+const RUNAWAY_OVERLAY_MS = 1500
 const CELL_CHARGE_MS = 8000 // 0 to 80% at 10% a second
 
 export const CORE_SCORE_RULES: Readonly<Record<string, ScoreRules>> = {
@@ -56,6 +57,13 @@ export const CORE_SCORE_RULES: Readonly<Record<string, ScoreRules>> = {
     scoreMax: 900,
     isWholeNumber: false,
     minElapsedMs: (seconds) => seconds * 1000 + CONNECT_CELEBRATION_MS,
+  },
+  'heat-sink': {
+    direction: 'desc',
+    scoreMin: 0,
+    scoreMax: 600,
+    isWholeNumber: false,
+    minElapsedMs: (seconds) => seconds * 1000 + RUNAWAY_OVERLAY_MS,
   },
 }
 
