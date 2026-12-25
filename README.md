@@ -55,6 +55,7 @@ only, never from the shell. None are committed.
 | --- | --- | --- |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Database | Local file |
 | `ANTHROPIC_API_KEY` | Forge and scanning | Both are off |
+| `FORGE_MODEL` | The Claude model that writes games: `claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6` or `claude-fable-5-2` | `claude-sonnet-5-6` |
 | `AI_MONTHLY_CAP_USD` | Hard monthly AI limit | 10 |
 | `IP_HASH_SALT` | Mixed into the IP hash for rate limits | Works, but the hash is easier to guess. Set it before going live. |
 

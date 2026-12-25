@@ -7,6 +7,7 @@ import {
   parseBetLink,
   parseOdds,
   payout,
+  stakeToWin,
   toBet,
   type Bet,
   type OddsField,
@@ -40,10 +41,13 @@ const BOX =
   'flex items-baseline rounded-2xl border-2 border-transparent bg-soft px-3 focus-within:border-accent sm:px-4'
 const INPUT = 'w-full min-w-0 bg-transparent font-bold tracking-tight focus:outline-none'
 
+/** "10" or "18.52", the way a person would type it. */
+const plainDollars = (cents: number) => (cents / 100).toFixed(2).replace(/\.00$/, '')
+
 const draftOf = (bet: Bet): Draft => ({
   field: 'american',
   text: formatOdds(bet.odds).american,
-  stakeText: (bet.stakeCents / 100).toFixed(2).replace(/\.00$/, ''),
+  stakeText: plainDollars(bet.stakeCents),
 })
 
 /** Every field is live. Type in any one and the rest follow. */
@@ -62,10 +66,17 @@ export default function OddsPage() {
 
   const probability = exact ?? parseOdds(draft.field, draft.text)
   const formatted = probability && formatOdds(probability)
-  const stakeCents = parseDollars(draft.stakeText)
+  const isWinTyped = draft.winText !== undefined
+  const wantedCents = isWinTyped ? parseDollars(draft.winText!) : null
+  const stakeCents = !isWinTyped
+    ? parseDollars(draft.stakeText)
+    : probability && wantedCents !== null
+      ? stakeToWin(probability, wantedCents)
+      : null
   const bet =
     probability && stakeCents !== null ? toBet(probability.num, probability.den, stakeCents) : null
   const result = bet && payout(bet.odds, bet.stakeCents)
+  const isWinRounded = isWinTyped && result !== null && result.profitCents !== wantedCents
   const isSaved = bet !== null && bets.some((saved) => betPath(saved) === betPath(bet))
 
   const change = (next: Draft, nextExact: Bet['odds'] | null) => {
@@ -108,6 +119,27 @@ export default function OddsPage() {
     </label>
   )
 
+  const renderMoney = (
+    label: string,
+    value: string,
+    onType: (text: string) => void,
+    color = '',
+  ) => (
+    <label className="block min-w-0">
+      <span className="mb-1.5 block text-[15px] font-semibold">{label}</span>
+      <span className={`${BOX} py-3`}>
+        <span className="text-2xl font-bold text-muted sm:text-4xl">$</span>
+        <input
+          inputMode="decimal"
+          autoComplete="off"
+          value={value}
+          onChange={(event) => onType(event.target.value)}
+          className={`${INPUT} text-2xl sm:text-4xl ${color}`}
+        />
+      </span>
+    </label>
+  )
+
   return (
     <div className="mx-auto max-w-2xl px-4 pb-16 sm:px-6">
       <PageTitle title="Odds" />
@@ -140,31 +172,24 @@ export default function OddsPage() {
       </div>
 
       <section className="mt-10 border-t border-line pt-6" aria-label="Payout">
-        <div className="flex items-end gap-4">
-          <label className="w-32 shrink-0">
-            <span className="mb-1.5 block text-[15px] font-semibold">You risk</span>
-            <span className={`${BOX} py-3`}>
-              <span className="text-2xl font-bold text-muted">$</span>
-              <input
-                inputMode="decimal"
-                autoComplete="off"
-                value={draft.stakeText}
-                onChange={(event) => change({ ...draft, stakeText: event.target.value }, exact)}
-                className={`${INPUT} text-2xl`}
-              />
-            </span>
-          </label>
-          <div aria-live="polite" className="min-w-0 pb-1">
-            <p className="text-[15px] font-semibold">You win</p>
-            <p className="truncate text-4xl font-bold tracking-tight text-accent">
-              {result ? formatCents(result.profitCents) : '–'}
-            </p>
-          </div>
+        <div className="grid grid-cols-2 gap-3">
+          {renderMoney(
+            'You risk',
+            isWinTyped ? (bet ? plainDollars(bet.stakeCents) : '') : draft.stakeText,
+            (stakeText) => change({ field: draft.field, text: draft.text, stakeText }, exact),
+          )}
+          {renderMoney(
+            'You win',
+            draft.winText ?? (result ? plainDollars(result.profitCents) : ''),
+            (winText) => change({ ...draft, winText }, exact),
+            'text-accent',
+          )}
         </div>
-        <p className="mt-3 text-muted">
+        <p aria-live="polite" className="mt-3 text-muted">
           {result && bet
             ? `Risk ${formatCents(bet.stakeCents)} to win ${formatCents(result.profitCents)} profit, for a ${formatCents(result.totalCents)} total payout.`
-            : 'Enter a stake and odds to see the payout.'}
+            : 'Enter odds, then what you would risk or want to win.'}
+          {isWinRounded && ' That is the closest whole cents allow.'}
         </p>
         <div className="mt-5 flex gap-3">
           <ShareButton

@@ -106,6 +106,23 @@ describe('Forge', () => {
     })
   })
 
+  it.each([
+    ['claude-opus-5-6', 'claude-opus-5-6'],
+    ['', 'claude-sonnet-5-6'],
+    ['a-model-with-no-known-price', 'claude-sonnet-5-6'],
+  ])('FORGE_MODEL %j writes the game with %s', async (setting, model) => {
+    vi.stubEnv('FORGE_MODEL', setting)
+    answers = [planAnswer, codeAnswer]
+    const { token } = await newDevice()
+    const { body: events } = await build(token)
+    expect(fake.requests.map((request) => request.model)).toEqual(['claude-haiku-5-5', model])
+    const saved = await getDb().execute({
+      sql: 'SELECT model FROM forge_games WHERE public_id = ?',
+      args: [events.at(-1).publicId],
+    })
+    expect(saved.rows[0].model).toBe(model)
+  })
+
   it('repairs a bad build once, then says so honestly', async () => {
     const bad = { text: '```js\nfunction createGame(wc) { fetch("/x"); wc.gameOver(1) }\n```' }
     answers = [planAnswer, bad, codeAnswer]

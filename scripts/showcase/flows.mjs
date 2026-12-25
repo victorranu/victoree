@@ -31,9 +31,20 @@ export async function odds({ device, origin, check, shoot }) {
     '5.00',
     '4:1',
     '10',
+    '40',
   ])
   await device.seesText('Risk $10.00 to win $40.00 profit, for a $50.00 total payout.')
+  await device.type('You win$', '100')
+  check.equal('Odds: typing a win of $100 at +400 risks $25', (await values()).slice(5), [
+    '25',
+    '100',
+  ])
   await device.type(US, '-150')
+  check.equal('Odds: the win typed stays when the odds change', (await values()).slice(5), [
+    '150',
+    '100',
+  ])
+  await device.type('You risk$', '10')
   check.equal('Odds: US −150 is 60%', (await values())[1], '60')
   await device.type(US, '+270')
   check.equal('Odds: US +270 is 27.03%', (await values())[1], '27.03')
@@ -77,6 +88,7 @@ export async function sharedBet({ device, origin, check, shoot }) {
     '3.70',
     '27:10',
     '10',
+    '27',
   ])
   await device.evaluate(
     `navigator.clipboard.writeText = async (text) => { window.__copied = text }`,
@@ -608,6 +620,27 @@ export async function welcome({ device, origin, check, shoot }) {
     await device.evaluate(`document.documentElement.dataset.theme`),
     'light',
   )
+  check.equal(
+    'Welcome: every page but About is a tab on a phone',
+    await device.evaluate(
+      `[...document.querySelectorAll('nav')].at(-1).innerText.split('\\n').filter(Boolean)`,
+    ),
+    ['Home', 'Arcade', 'Golf', 'Poker', 'Focus', 'Odds'],
+  )
+  await device.tap(await device.evaluate(`document.querySelector('header button').textContent`))
+  check.equal(
+    'Welcome: the name opens only you and how it looks',
+    await device.evaluate(
+      `[...document.querySelectorAll('dialog button, dialog a')].map((item) => item.textContent)`,
+    ),
+    ['', 'Light', 'Dark', 'Match system'],
+  )
+  check.equal(
+    'Welcome: opening it puts no ring around Close',
+    await device.evaluate('document.activeElement.tagName'),
+    'H2',
+  )
+  await device.screenshot('.scratch/showcase/you-sheet.jpg')
   await device.open(`${origin}/about`)
   await shoot('about', '/about')
 }

@@ -249,3 +249,21 @@ does not beat your best now says which score still counts. Boards keep one row p
 Heat Sink moved to the arcade (DEC-030), so "Make a game" lists a new hand-written game instead:
 `api/_lib/forge-demo.ts`. It runs in the same sandbox as games Claude writes and is always last in the
 list. Heat Sink stays the example Claude learns from.
+
+### DEC-033 · 2026-12-24 · The name opens only you
+
+Odds and About were listed under the neighborhood name on phones because the tab bar held five pages.
+Odds is now the sixth tab. About stays one tap from Home. The name opens your visits and the theme
+switch, nothing else. Replaces the tab part of DEC-021.
+
+### DEC-034 · 2026-12-24 · Type what you want to win
+
+"You win" is a box like "You risk". The one typed last stays put when the odds change and the other
+follows. The stake is rounded to the nearest cent, so on long odds the win can differ from what was
+typed; the page shows the real win and says so. Links and saved bets still hold odds and stake only.
+
+### DEC-035 · 2026-12-24 · FORGE_MODEL picks the model that writes games
+
+It accepts only Claude models with a price in `api/_lib/claude.ts`, because the monthly cap needs one.
+An unknown name is logged and Sonnet is used. Planning stays on Haiku and card reading on Opus. Gemini is
+not built in: it is a second provider, with its own key, request format, prices and approval.

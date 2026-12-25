@@ -7,20 +7,34 @@ import { HttpError } from './http.js'
 export const MODELS = {
   /** Reads the idea, checks it is fine, and writes a short plan */
   forgeSpec: 'claude-haiku-5-5',
-  /** Writes the game */
+  /** Writes the game, unless FORGE_MODEL names another one */
   forgeBuild: 'claude-sonnet-5-6',
   /** Reads handwriting off a scorecard, where mistakes cost money */
   golfScan: 'claude-opus-5-6',
 } as const
 
-/** US dollars per million tokens. Checked against the published prices on 2026-12-22. */
+/** US dollars per million tokens. Checked against the published prices on 2026-12-24. */
 const PRICES: Record<string, { in: number; out: number }> = {
   'claude-haiku-5-5': { in: 0.1, out: 0.5 },
   'claude-sonnet-5-6': { in: 2, out: 10 },
   'claude-opus-5-6': { in: 4, out: 20 },
+  'claude-fable-5-2': { in: 8, out: 40 },
 }
 /** Used if a safety fallback answers with a model not listed above, so the cap errs on the safe side. */
 const HIGHEST_FALLBACK_PRICE = { in: 5, out: 25 }
+
+/**
+ * The model that writes games. FORGE_MODEL can name any model with a price above, because the
+ * monthly cap cannot be kept without one. Anything else is logged and the usual model is used.
+ */
+export function forgeBuildModel(): string {
+  const wanted = process.env.FORGE_MODEL?.trim()
+  if (!wanted) return MODELS.forgeBuild
+  if (Object.hasOwn(PRICES, wanted)) return wanted
+  console.error(`FORGE_MODEL is not one of ${Object.keys(PRICES).join(', ')}: ${wanted}`)
+  return MODELS.forgeBuild
+}
+
 const CACHE_WRITE_MULTIPLIER = 1.25
 
 const API_VERSION = '2026-10-21'

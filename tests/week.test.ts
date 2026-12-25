@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatWeekKey, previousWeekKey, weekAt } from '../shared/week.js'
+import { formatWeekDates, formatWeekKey, previousWeekKey, weekAt } from '../shared/week.js'
 
 /** Noon UTC is the same calendar day in Pacific time. */
 const noon = (date: string) => Date.parse(`${date}T20:00:00Z`)
@@ -40,6 +40,16 @@ describe('week numbers (DEC-004)', () => {
       expect(previousWeekKey(previous.endsAtMs)).toBe(previous.weekKey)
       previous = current
     }
+  })
+
+  it.each([
+    ['2026-12-20', 'Dec 20 to Dec 26'],
+    ['2026-12-26', 'Dec 20 to Dec 26'],
+    ['2026-12-27', 'Dec 27 to Jan 2'],
+    ['2027-03-14', 'Mar 14 to Mar 20'],
+    ['2027-11-07', 'Nov 7 to Nov 13'],
+  ])('the week with %s runs %s', (date, dates) => {
+    expect(formatWeekDates(weekAt(noon(date)))).toBe(dates)
   })
 
   it('formats with and without the year', () => {

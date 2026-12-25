@@ -57,7 +57,7 @@ function TabBar() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-30 h-(--tabs) border-t border-line bg-page pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <div className="grid h-14 grid-cols-5">
+      <div className="grid h-14 grid-cols-6">
         {TABS.map((app) => (
           <NavLink
             key={app.path}

@@ -2,10 +2,10 @@
 
 ## Current state (2026-12-24)
 
-- Sweet Victoree is live at <https://www.victoreehq.com>, on Vercel with a Turso database. Code is at
-  `victorranu/victoree` on GitHub. sweetvictoree.com does not point at it yet.
-- Tour, test results and deployment checklist: `docs/SHOWCASE.md`. Decisions: `DECISIONS.md` to DEC-032.
-- Added 2026-12-24: Lemon Drop as the "Make a game" demo, new name, Heat Sink in the arcade, Lithium Plating layout, clearer result message.
+- Sweet Victoree is live at <https://www.sweetvictoree.com>, on Vercel with a Turso database. Code is at
+  `victorranu/victoree` on GitHub. www.victoreehq.com still serves the site too and should redirect.
+- Tour, test results and deployment checklist: `docs/SHOWCASE.md`. Decisions: `DECISIONS.md` to DEC-035.
+- Added 2026-12-24: Odds as a phone tab, week dates on Home, a "You win" box that sets the stake, `FORGE_MODEL`, Lemon Drop as the "Make a game" demo, new name, Heat Sink in the arcade, Lithium Plating layout, clearer result message.
 - `.env.local` points at the cloud database, so `npm run dev` writes to the live leaderboards. Clear
   `TURSO_DATABASE_URL` there to use a local file. `npm run showcase` always uses its own database.
 
@@ -24,4 +24,4 @@ to promote a Forge game to the main arcade.
 
 ## Next step
 
-Add an API key to `.env.local`, then try Forge and a scorecard scan with real answers.
+Add `ANTHROPIC_API_KEY` in Vercel (or `.env.local`), then try Forge and a scorecard scan with real answers.

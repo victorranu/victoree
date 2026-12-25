@@ -102,11 +102,14 @@ export function Sheet({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const titleId = useId()
   useEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
-    dialog?.querySelector<HTMLElement>('[data-focus-first]')?.focus()
+    // The title, not the Close button, so opening a sheet does not draw a ring around the X.
+    const first = dialog?.querySelector<HTMLElement>('[data-focus-first]') ?? titleRef.current
+    first?.focus()
     return () => dialog?.close()
   }, [])
   return (
@@ -122,7 +125,12 @@ export function Sheet({
     >
       <div className="p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-xl font-bold tracking-tight">
+          <h2
+            ref={titleRef}
+            id={titleId}
+            tabIndex={-1}
+            className="text-xl font-bold tracking-tight focus:outline-none"
+          >
             {title}
           </h2>
           <button

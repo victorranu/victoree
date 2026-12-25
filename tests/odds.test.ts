@@ -5,6 +5,7 @@ import {
   parseBetLink,
   parseOdds,
   payout,
+  stakeToWin,
   toBet,
   type OddsField,
 } from '../shared/odds.js'
@@ -79,6 +80,25 @@ describe('odds (DEC-007)', () => {
     expect(formatOdds(fromUs)).toMatchObject({ percent: '27.03', american: '+270' })
     expect(formatOdds(parseOdds('percent', '27')!)).toMatchObject({ american: '+270' })
     expect(payout(fromUs, 1000)).toEqual({ profitCents: 2700, totalCents: 3700 })
+  })
+})
+
+describe('the stake that wins an amount', () => {
+  it.each<[string, number, number, number]>([
+    ['+400', 5000, 1250, 5000],
+    ['-150', 10000, 15000, 10000],
+    ['+270', 5000, 1852, 5000],
+    ['+19900', 5000, 25, 4975], // a cent of stake wins $1.99, so this is as close as it gets
+    ['+19900', 1, 1, 199], // never a stake of nothing
+  ])('%s to win %i cents risks %i', (odds, winCents, stakeCents, profitCents) => {
+    const p = parseOdds('american', odds)!
+    expect(stakeToWin(p, winCents)).toBe(stakeCents)
+    expect(payout(p, stakeCents).profitCents).toBe(profitCents)
+  })
+
+  it('has no answer for a win of nothing, or one too big to work out', () => {
+    expect(stakeToWin({ num: 1, den: 5 }, 0)).toBeNull()
+    expect(stakeToWin({ num: 999_999, den: 1_000_000 }, 1e12)).toBeNull()
   })
 })
 

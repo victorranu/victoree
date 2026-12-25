@@ -6,7 +6,7 @@ import {
   type ForgeEvent,
   type ForgeSpec,
 } from '../../shared/forge.js'
-import { askClaude, askClaudeForJson, MODELS } from './claude.js'
+import { askClaude, askClaudeForJson, forgeBuildModel, MODELS } from './claude.js'
 import { getDb } from './db.js'
 import { EXAMPLE_CODE, EXAMPLE_SPEC } from './forge-example.js'
 import { HttpError } from './http.js'
@@ -135,11 +135,15 @@ function extractCode(answer: string): string {
   return (fenced ? fenced[1] : answer).trim()
 }
 
-async function writeCode(request: string, emit: (event: ForgeEvent) => void): Promise<string> {
+async function writeCode(
+  request: string,
+  model: string,
+  emit: (event: ForgeEvent) => void,
+): Promise<string> {
   let linesShown = 0
   const answer = await askClaude({
     purpose: 'forge-build',
-    model: MODELS.forgeBuild,
+    model,
     system: BUILD_SYSTEM,
     content: request,
     effort: 'medium',
@@ -164,7 +168,8 @@ export async function buildForgeGame(
   const spec = await planGame(prompt)
   emit({ type: 'stage', stage: 'build', title: spec.title })
   const request = `Plan: ${JSON.stringify(spec)}`
-  let code = await writeCode(request, emit)
+  const model = forgeBuildModel()
+  let code = await writeCode(request, model, emit)
   emit({ type: 'stage', stage: 'check' })
   let problems = [...codeProblems(code), ...syntaxProblem(code)]
   if (problems.length > 0) {
@@ -172,6 +177,7 @@ export async function buildForgeGame(
     emit({ type: 'stage', stage: 'build', title: spec.title })
     code = await writeCode(
       `${request}\n\nYour last version had these problems:\n- ${problems.join('\n- ')}\n\n\`\`\`js\n${code}\n\`\`\`\n\nReturn the complete fixed game.`,
+      model,
       emit,
     )
     emit({ type: 'stage', stage: 'check' })
@@ -196,7 +202,7 @@ export async function buildForgeGame(
       prompt,
       JSON.stringify(spec),
       code,
-      MODELS.forgeBuild,
+      model,
       Math.floor(Date.now() / 1000),
     ],
   })

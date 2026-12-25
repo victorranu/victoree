@@ -11,6 +11,8 @@ export interface Draft {
   field: OddsField
   text: string
   stakeText: string
+  /** Set when the amount to win was typed. The stake then follows from it, and stakeText waits. */
+  winText?: string
 }
 
 const FIELDS: readonly unknown[] = ['price', 'percent', 'american', 'decimal', 'fractional']
@@ -20,7 +22,8 @@ export function isDraft(value: unknown): value is Draft {
   return (
     FIELDS.includes(draft?.field) &&
     typeof draft?.text === 'string' &&
-    typeof draft.stakeText === 'string'
+    typeof draft.stakeText === 'string' &&
+    (draft.winText === undefined || typeof draft.winText === 'string')
   )
 }
 

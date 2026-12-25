@@ -27,6 +27,13 @@ const pacificFormat = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric',
 })
 
+/** Day indexes are already Pacific calendar dates, so they are read back in UTC. */
+const dayFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'short',
+  day: 'numeric',
+})
+
 function pacificParts(ms: number): { dayIndex: number; hour: number } {
   const parts = Object.fromEntries(
     pacificFormat.formatToParts(ms).map((part) => [part.type, Number(part.value)]),
@@ -76,6 +83,13 @@ export function weekAt(ms: number): WeekInfo {
 export function previousWeekKey(ms: number): number {
   const lastSaturday = sundayOnOrBefore(pacificDayIndex(ms)) - 1
   return weekAt(pacificMidnightMs(lastSaturday)).weekKey
+}
+
+/** The first and last day of the week: "Dec 20 to Dec 26". */
+export function formatWeekDates({ endsAtMs }: Pick<WeekInfo, 'endsAtMs'>): string {
+  const nextSunday = pacificDayIndex(endsAtMs)
+  const format = (dayIndex: number) => dayFormat.format(dayIndex * DAY_MS)
+  return `${format(nextSunday - 7)} to ${format(nextSunday - 1)}`
 }
 
 /** "Week 52", or "Week 52 · 2026" when the year matters. */

@@ -14,7 +14,8 @@ Run it: `npm install`, then `npm run dev`, then open <http://localhost:5173>.
 5. **Poker.** Tap Buy in for everyone, add a rebuy, and enter chips that do not add up. It says so before
    anyone pays.
 6. **Focus.** Start a timer and go to another page. It keeps running and logs itself.
-7. **Odds.** Type +270 in US odds and the chance follows, or the other way around. Save the bet, or share
+7. **Odds.** Type +270 in US odds and the chance follows, or the other way around. Type what you want to win and
+   the stake follows. Save the bet, or share
    it and send the link.
 
 ## Pictures
@@ -140,8 +141,8 @@ came from scripted answers, not from a live AI model.
 
 | Check | Result |
 | --- | --- |
-| `npm run test` | 207 of 207 passed |
-| `npm run showcase`, in Chrome | 42 of 42 passed, about 30 seconds |
+| `npm run test` | 221 of 221 passed |
+| `npm run showcase`, in Chrome | 47 of 47 passed, about 40 seconds |
 | `npm run lint`, `npm run build` | Pass |
 | `npm run check:secrets` | No credentials in the build |
 
@@ -149,11 +150,11 @@ The browser run plays all five games, builds and plays a Forge game, sends forge
 hand-calculated 18-hole round, corrects a scanned card, fixes a chip mismatch, and finishes a Focus
 session with no signal. A hostile game tries 16 ways out of the sandbox and gets none.
 
-**Not checked:** previews inside WhatsApp and iMessage, real Claude answers, Safari or a physical phone, and sweetvictoree.com. See `HANDOFF.md`.
+**Not checked:** previews inside WhatsApp and iMessage, real Claude answers, Safari or a physical phone. See `HANDOFF.md`.
 
 ## Deployment checklist
 
-Written before launch. The site is now live at victoreehq.com. Step 1 still matters.
+Written before launch. The site is now live at sweetvictoree.com. Step 1 still matters.
 
 1. **Get approval.** This was built with a Proterra Claude account. CYB-POL-018 asks for ServiceNow
    registration, Okta sign-in, internal-only access and an IT-approved host. A public site with no login

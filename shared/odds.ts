@@ -113,6 +113,17 @@ export function payout(
   return { profitCents, totalCents: profitCents + stakeCents }
 }
 
+/**
+ * The stake that wins the amount asked for, to the nearest cent. On long odds one cent of stake wins
+ * more than one cent, so payout() of this stake can land a little off the amount.
+ * Null when the amount is not a win, or is too big to work out to the cent.
+ */
+export function stakeToWin(p: Probability, winCents: number): number | null {
+  const scaled = winCents * p.num
+  if (winCents <= 0 || !Number.isSafeInteger(scaled)) return null
+  return Math.max(1, Math.round(scaled / (p.den - p.num)))
+}
+
 /** A bet that can be saved or put in a link: the odds and the money risked. */
 export interface Bet {
   odds: Probability
