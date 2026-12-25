@@ -32,7 +32,7 @@ function Hero() {
       <div>
         <h1 aria-label={`Week ${week.weekNo}`}>
           <span className="mb-2 block text-lg font-semibold text-muted">Week</span>
-          <span className="-ml-1 block text-[clamp(5.5rem,14vw,8.5rem)] leading-[0.78] font-bold tracking-[-0.06em]">
+          <span className="-ml-0.5 block text-[clamp(4rem,10vw,6rem)] leading-[0.78] font-bold tracking-[-0.06em]">
             {week.weekNo}
           </span>
         </h1>
