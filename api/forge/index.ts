@@ -1,5 +1,6 @@
 import { MAX_PROMPT_CHARS, type ForgeEvent } from '../../shared/forge.js'
-import { isAiReady, LIMITS } from '../_lib/config.js'
+import { isForgeReady } from '../_lib/ai-budget.js'
+import { LIMITS } from '../_lib/config.js'
 import { buildForgeGame } from '../_lib/forge-build.js'
 import { recentForgeGames } from '../_lib/forge-games.js'
 import { HttpError, json, readJson, requireString, route } from '../_lib/http.js'
@@ -24,7 +25,7 @@ export const POST = route(async (request) => {
   const prompt = requireString(await readJson(request), 'prompt', MAX_PROMPT_CHARS).trim()
   if (prompt.length < 8)
     throw new HttpError(400, 'too_short', 'Tell us a little more about the game.')
-  if (!isAiReady()) throw new HttpError(503, 'no_ai', 'Forge is not switched on yet.')
+  if (!isForgeReady()) throw new HttpError(503, 'no_ai', 'Forge is not switched on yet.')
   const nowMs = Date.now()
   const message = 'That is all the games for today. Come back tomorrow for more.'
   await useLimit(`forge-ip:${ipHash(request, nowMs)}`, LIMITS.forgePerIp, nowMs, message)

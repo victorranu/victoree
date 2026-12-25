@@ -18,13 +18,15 @@ const SERVER_ENV_KEYS = [
   'TURSO_AUTH_TOKEN',
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_BASE_URL',
+  'GEMINI_API_KEY',
+  'GEMINI_BASE_URL',
   'AI_MONTHLY_CAP_USD',
   'FORGE_MODEL',
   'IP_HASH_SALT',
 ]
 
 /**
- * Server settings come from .env.local only. An Anthropic key that happens to be in the shell
+ * Server settings come from .env.local only. An AI key that happens to be in the shell
  * belongs to some other tool, so it is cleared rather than spent by accident.
  */
 function loadServerEnv(envFile: string): void {

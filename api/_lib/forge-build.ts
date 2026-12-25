@@ -6,7 +6,9 @@ import {
   type ForgeEvent,
   type ForgeSpec,
 } from '../../shared/forge.js'
-import { askClaude, askClaudeForJson, forgeBuildModel, MODELS } from './claude.js'
+import { forgeBuildModel, forgeSpecModel, isGeminiModel } from './ai-budget.js'
+import { askClaude, askClaudeForJson } from './claude.js'
+import { askGemini, askGeminiForJson } from './gemini.js'
 import { getDb } from './db.js'
 import { EXAMPLE_CODE, EXAMPLE_SPEC } from './forge-example.js'
 import { HttpError } from './http.js'
@@ -101,9 +103,11 @@ Plan: ${JSON.stringify(EXAMPLE_SPEC)}
 ${EXAMPLE_CODE}\`\`\``
 
 async function planGame(prompt: string): Promise<ForgeSpec> {
-  const answer = (await askClaudeForJson({
+  const model = forgeSpecModel()
+  const askJson = isGeminiModel(model) ? askGeminiForJson : askClaudeForJson
+  const answer = (await askJson({
     purpose: 'forge-spec',
-    model: MODELS.forgeSpec,
+    model,
     system: SPEC_SYSTEM,
     content: `<idea>${prompt}</idea>`,
     effort: 'low',
@@ -141,7 +145,8 @@ async function writeCode(
   emit: (event: ForgeEvent) => void,
 ): Promise<string> {
   let linesShown = 0
-  const answer = await askClaude({
+  const ask = isGeminiModel(model) ? askGemini : askClaude
+  const answer = await ask({
     purpose: 'forge-build',
     model,
     system: BUILD_SYSTEM,

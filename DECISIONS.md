@@ -267,3 +267,13 @@ typed; the page shows the real win and says so. Links and saved bets still hold 
 It accepts only Claude models with a price in `api/_lib/claude.ts`, because the monthly cap needs one.
 An unknown name is logged and Sonnet is used. Planning stays on Haiku and card reading on Opus. Gemini is
 not built in: it is a second provider, with its own key, request format, prices and approval.
+
+### DEC-036 · 2026-12-24 · Gemini support alongside Claude in Forge
+
+Extends DEC-035 so Forge can benchmark Gemini models (`gemini-helium`, `gemini-4-hydrogen`,
+`gemini-4-neon`, `gemini-4-carbon`) directly via `FORGE_MODEL` using `GEMINI_API_KEY`. Model prices
+and the shared monthly budget reservation moved to `api/_lib/ai-budget.ts`, and `api/_lib/gemini.ts`
+speaks the Gemini streaming REST API (`streamGenerateContent?alt=sse`) with no new dependencies.
+Planning stays on Haiku when `ANTHROPIC_API_KEY` is set (so Claude vs Gemini game builds share the
+same spec planner) and falls back to `gemini-helium` when only `GEMINI_API_KEY` is set. Scorecard
+scanning stays on Claude Opus.

@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-const FORBIDDEN = ['TURSO_', 'sk-ant', 'ANTHROPIC_API_KEY']
+const FORBIDDEN = ['TURSO_', 'sk-ant', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'AIza']
 const files = readdirSync('dist', { recursive: true })
   .map((name) => join('dist', String(name)))
   .filter((path) => statSync(path).isFile())

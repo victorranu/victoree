@@ -15,6 +15,8 @@ export function useTestDatabase(): void {
     folder = mkdtempSync(join(tmpdir(), 'vr-test-'))
     vi.stubEnv('TURSO_DATABASE_URL', `file:${join(folder, 'test.db')}`)
     vi.stubEnv('ANTHROPIC_API_KEY', '')
+    vi.stubEnv('GEMINI_API_KEY', '')
+    vi.stubEnv('FORGE_MODEL', '')
     await migrate(process.env.TURSO_DATABASE_URL!)
   })
   afterAll(() => {

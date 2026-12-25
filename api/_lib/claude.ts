@@ -1,48 +1,20 @@
-import { aiMonthlyCapUsd } from './config.js'
-import { getDb } from './db.js'
+import {
+  BUSY,
+  CALL_TIMEOUT_MS,
+  forgeBuildModel,
+  MODELS,
+  readSseJson,
+  recordActualCost,
+  reserveBudget,
+} from './ai-budget.js'
 import { HttpError } from './http.js'
 
-/** The only code that calls Claude. Model ids and prices live here and nowhere else. */
+/** The only code that calls Claude. Model ids and prices live in ai-budget.ts. */
 
-export const MODELS = {
-  /** Reads the idea, checks it is fine, and writes a short plan */
-  forgeSpec: 'claude-haiku-5-5',
-  /** Writes the game, unless FORGE_MODEL names another one */
-  forgeBuild: 'claude-sonnet-5-6',
-  /** Reads handwriting off a scorecard, where mistakes cost money */
-  golfScan: 'claude-opus-5-6',
-} as const
-
-/** US dollars per million tokens. Checked against the published prices on 2026-12-24. */
-const PRICES: Record<string, { in: number; out: number }> = {
-  'claude-haiku-5-5': { in: 0.1, out: 0.5 },
-  'claude-sonnet-5-6': { in: 2, out: 10 },
-  'claude-opus-5-6': { in: 4, out: 20 },
-  'claude-fable-5-2': { in: 8, out: 40 },
-}
-/** Used if a safety fallback answers with a model not listed above, so the cap errs on the safe side. */
-const HIGHEST_FALLBACK_PRICE = { in: 5, out: 25 }
-
-/**
- * The model that writes games. FORGE_MODEL can name any model with a price above, because the
- * monthly cap cannot be kept without one. Anything else is logged and the usual model is used.
- */
-export function forgeBuildModel(): string {
-  const wanted = process.env.FORGE_MODEL?.trim()
-  if (!wanted) return MODELS.forgeBuild
-  if (Object.hasOwn(PRICES, wanted)) return wanted
-  console.error(`FORGE_MODEL is not one of ${Object.keys(PRICES).join(', ')}: ${wanted}`)
-  return MODELS.forgeBuild
-}
-
-const CACHE_WRITE_MULTIPLIER = 1.25
+export { forgeBuildModel, MODELS }
 
 const API_VERSION = '2026-10-21'
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01'
-const CALL_TIMEOUT_MS = 280_000
-/** Text runs about 4 characters a token. 3 leaves room, so the reservation is never too small. */
-const CHARS_PER_TOKEN = 3
-const TOKENS_PER_IMAGE = 5000
 
 export interface ClaudeCall {
   purpose: 'forge-spec' | 'forge-build' | 'golf-scan'
@@ -73,78 +45,6 @@ interface StreamEvent {
   error?: { type: string; message: string }
 }
 
-function costUsd(model: string, usage: Usage): number {
-  const price = PRICES[model] ?? HIGHEST_FALLBACK_PRICE
-  const input =
-    (usage.input_tokens ?? 0) +
-    (usage.cache_read_input_tokens ?? 0) +
-    (usage.cache_creation_input_tokens ?? 0) * CACHE_WRITE_MULTIPLIER
-  return (input * price.in + (usage.output_tokens ?? 0) * price.out) / 1e6
-}
-
-function worstCaseUsage(call: ClaudeCall): Usage {
-  const blocks =
-    typeof call.content === 'string' ? [{ type: 'text', text: call.content }] : call.content
-  const contentTokens = blocks.reduce((total, block) => {
-    if (block.type === 'image') return total + TOKENS_PER_IMAGE
-    return total + JSON.stringify(block).length / CHARS_PER_TOKEN
-  }, 0)
-  const fixed = call.system.length + JSON.stringify(call.schema ?? {}).length
-  return {
-    input_tokens: Math.ceil(contentTokens + fixed / CHARS_PER_TOKEN),
-    output_tokens: call.maxTokens,
-  }
-}
-
-/**
- * Sets aside the most this call could cost, in one step with the check, so calls running at the same
- * time cannot slip past the monthly cap together. A crashed call keeps its reservation.
- * @throws HttpError 503 when the month's budget cannot cover it
- */
-async function reserveBudget(call: ClaudeCall, nowMs: number): Promise<number> {
-  const now = new Date(nowMs)
-  const monthKey = now.getUTCFullYear() * 100 + now.getUTCMonth() + 1
-  const usage = worstCaseUsage(call)
-  const worstCase = costUsd(call.model, usage)
-  const inserted = await getDb().execute({
-    sql: `INSERT INTO ai_usage (month_key, purpose, model, tokens_in, tokens_out, cost_usd, created_at)
-          SELECT ?, ?, ?, ?, ?, ?, ?
-          WHERE (SELECT COALESCE(SUM(cost_usd), 0) FROM ai_usage WHERE month_key = ?) + ? <= ?
-          RETURNING id`,
-    args: [
-      monthKey,
-      call.purpose,
-      call.model,
-      usage.input_tokens!,
-      usage.output_tokens!,
-      worstCase,
-      Math.floor(nowMs / 1000),
-      monthKey,
-      worstCase,
-      aiMonthlyCapUsd(),
-    ],
-  })
-  if (inserted.rows.length === 0) {
-    throw new HttpError(
-      503,
-      'over_budget',
-      'This month’s AI budget is used up. It starts fresh on the 1st.',
-    )
-  }
-  return Number(inserted.rows[0].id)
-}
-
-async function recordActualCost(reservationId: number, model: string, usage: Usage): Promise<void> {
-  const tokensIn =
-    (usage.input_tokens ?? 0) +
-    (usage.cache_read_input_tokens ?? 0) +
-    (usage.cache_creation_input_tokens ?? 0)
-  await getDb().execute({
-    sql: 'UPDATE ai_usage SET model = ?, tokens_in = ?, tokens_out = ?, cost_usd = ? WHERE id = ?',
-    args: [model, tokensIn, usage.output_tokens ?? 0, costUsd(model, usage), reservationId],
-  })
-}
-
 function requestBody(call: ClaudeCall): Record<string, unknown> {
   return {
     model: call.model,
@@ -162,22 +62,6 @@ function requestBody(call: ClaudeCall): Record<string, unknown> {
 
 /** Haiku has no server-side fallback. */
 const usesFallback = (model: string) => !model.includes('haiku')
-
-/** Splits a server-sent event stream into its JSON payloads. */
-async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<StreamEvent> {
-  const decoder = new TextDecoder()
-  let buffer = ''
-  for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) {
-    buffer += decoder.decode(chunk, { stream: true })
-    const lines = buffer.split(/\r?\n/)
-    buffer = lines.pop()!
-    for (const line of lines) {
-      if (line.startsWith('data:')) yield JSON.parse(line.slice(5)) as StreamEvent
-    }
-  }
-}
-
-const BUSY = new HttpError(502, 'ai_busy', 'The AI service is busy. Please try again in a minute.')
 
 async function send(call: ClaudeCall): Promise<ReadableStream<Uint8Array>> {
   const baseUrl = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'
@@ -224,7 +108,7 @@ export async function askClaude(call: ClaudeCall): Promise<string> {
   let model = call.model
   let stopReason: string | undefined
 
-  for await (const event of readEvents(stream)) {
+  for await (const event of readSseJson<StreamEvent>(stream)) {
     if (event.type === 'error') {
       console.error(`Claude ${call.purpose} stream error`, event.error)
       throw BUSY
@@ -243,7 +127,15 @@ export async function askClaude(call: ClaudeCall): Promise<string> {
       Object.assign(usage, event.usage)
     }
   }
-  await recordActualCost(reservationId, model, usage)
+  const tokensIn =
+    (usage.input_tokens ?? 0) +
+    (usage.cache_read_input_tokens ?? 0) +
+    (usage.cache_creation_input_tokens ?? 0)
+  await recordActualCost(reservationId, model, {
+    tokensIn,
+    tokensOut: usage.output_tokens ?? 0,
+    cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
+  })
   checkStopReason(call, stopReason)
   const texts = blocks.filter((text) => text !== '')
   return call.schema ? (texts.at(-1) ?? '') : texts.join('')

@@ -1,4 +1,5 @@
 import { weekAt } from '../shared/week.js'
+import { isForgeReady } from './_lib/ai-budget.js'
 import { isAiReady } from './_lib/config.js'
 import { json, readJson, requireString, route } from './_lib/http.js'
 import { deviceCookie, recordVisit } from './_lib/identity.js'
@@ -16,7 +17,7 @@ export const POST = route(async (request) => {
       isNew,
       token,
       week: weekAt(nowMs),
-      isAiReady: isAiReady(),
+      isAiReady: isAiReady() || isForgeReady(),
     },
     { headers: { 'set-cookie': deviceCookie(token, request) } },
   )
