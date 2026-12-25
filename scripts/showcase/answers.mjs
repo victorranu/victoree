@@ -52,44 +52,9 @@ const PLAN = {
   design: 'A cell slides side to side. Tap to drop it. Whatever hangs over is cut off.',
 }
 
-const HOLES = Array.from({ length: 9 }, (_, index) => index + 1)
-export const CARD = {
-  pars: [4, 5, 3, 4, 4, 3, 5, 4, 4],
-  players: [
-    { name: 'Ann', strokes: [4, 6, 3, 5, 4, 3, 6, 4, 5] },
-    { name: 'Benny', strokes: [5, 5, 4, 4, 5, 3, 5, 5, 4] },
-    { name: 'CAL', strokes: [5, 7, 3, 5, 4, 4, 6, 4, 6] },
-  ],
-}
-/** Cells the pretend reader is not sure of. The person must be shown both. */
-export const UNSURE = [
-  { player: 0, hole: 7, reads: 8 },
-  { player: 2, hole: 4, reads: null },
-]
-
-function readCard() {
-  const cells = (values, player) =>
-    HOLES.map((hole, index) => {
-      const unsure = UNSURE.find((cell) => cell.player === player && cell.hole === hole)
-      return unsure
-        ? { hole, value: unsure.reads, confidence: 'low' }
-        : { hole, value: values[index], confidence: 'high' }
-    })
-  return {
-    pars: cells(CARD.pars, -1),
-    players: CARD.players.map(({ name, strokes }, player) => ({
-      name,
-      strokes: cells(strokes, player),
-      wolfPoints: [],
-      skinHoles: [],
-    })),
-  }
-}
-
 export function answer(request) {
   const { model } = request
   if (model.includes('haiku'))
     return { text: JSON.stringify({ isAllowed: true, reason: '', plan: PLAN }), delayMs: 300 }
-  if (model.includes('sonnet')) return { text: '```js\n' + BUILT_GAME + '\n```', delayMs: 250 }
-  return { text: JSON.stringify(readCard()), delayMs: 100 }
+  return { text: '```js\n' + BUILT_GAME + '\n```', delayMs: 250 }
 }

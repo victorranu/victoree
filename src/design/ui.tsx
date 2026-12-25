@@ -193,7 +193,6 @@ const ICONS = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   chevron: 'M9 5l7 7-7 7',
-  camera: 'M4 8h4l1.5-2h5L16 8h4v11H4zM12 16.5a3 3 0 100-6 3 3 0 000 6z',
   settings:
     'M4 7h10M18 7h2M16 9a2 2 0 100-4 2 2 0 000 4zM4 17h2M10 17h10M8 19a2 2 0 100-4 2 2 0 000 4z',
   check: 'M5 12.5l4.5 4.5L19 7.5',

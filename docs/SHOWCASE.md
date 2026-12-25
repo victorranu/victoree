@@ -87,12 +87,6 @@ came from scripted answers, not from a live AI model.
 | --- | --- | --- | --- |
 | <img src="screenshots/golf-payout-phone-light.jpg" width="150"> | <img src="screenshots/golf-payout-phone-dark.jpg" width="150"> | <img src="screenshots/golf-payout-desktop-light.jpg" width="300"> | <img src="screenshots/golf-payout-desktop-dark.jpg" width="300"> |
 
-### Checking a scanned card
-
-| Phone, light | Phone, dark | Desktop, light | Desktop, dark |
-| --- | --- | --- | --- |
-| <img src="screenshots/golf-scan-phone-light.jpg" width="150"> | <img src="screenshots/golf-scan-phone-dark.jpg" width="150"> | <img src="screenshots/golf-scan-desktop-light.jpg" width="300"> | <img src="screenshots/golf-scan-desktop-dark.jpg" width="300"> |
-
 ### Poker, chips missing
 
 | Phone, light | Phone, dark | Desktop, light | Desktop, dark |
@@ -142,15 +136,15 @@ came from scripted answers, not from a live AI model.
 | Check | Result |
 | --- | --- |
 | `npm run test` | 221 of 221 passed |
-| `npm run showcase`, in Chrome | 47 of 47 passed, about 40 seconds |
+| `npm run showcase`, in Chrome | 44 of 44 passed, about 40 seconds |
 | `npm run lint`, `npm run build` | Pass |
 | `npm run check:secrets` | No credentials in the build |
 
 The browser run plays all five games, builds and plays a Forge game, sends forged scores, settles a
-hand-calculated 18-hole round, corrects a scanned card, fixes a chip mismatch, and finishes a Focus
+hand-calculated 18-hole round, fixes a chip mismatch, and finishes a Focus
 session with no signal. A hostile game tries 16 ways out of the sandbox and gets none.
 
-**Not checked:** previews inside WhatsApp and iMessage, real Claude answers, Safari or a physical phone. See `HANDOFF.md`.
+**Not checked:** previews inside WhatsApp and iMessage, Safari or a physical phone. See `HANDOFF.md`.
 
 ## Deployment checklist
 
@@ -164,10 +158,10 @@ Written before launch. The site is now live at sweetvictoree.com. Step 1 still m
 2. Label AI-generated content where you publish it.
 3. Push to a private repository and check that CI is green. CI has never run.
 4. Turso: create the database and a token for it. Rotate the old world-circuit token.
-5. Vercel: import the repository. Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `ANTHROPIC_API_KEY`,
+5. Vercel: import the repository. Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `GEMINI_API_KEY`, `FORGE_MODEL`,
    `AI_MONTHLY_CAP_USD` and `IP_HASH_SALT` as server-side variables. Never start a name with `VITE_`.
-6. Set a spending limit on the Anthropic key too.
+6. Set a spending limit on the AI key too.
 7. Run `npm run db:migrate` against the Turso database.
-8. On the preview address: play a game, build a Forge game, scan a card, and check the headers. Shared bets need a public
+8. On the preview address: play a game, build a Forge game, and check the headers. Shared bets need a public
    address, so turn off preview protection or test them after step 9.
 9. Point sweetvictoree.com at Vercel and repeat step 8 there. Send a bet link in WhatsApp and iMessage.

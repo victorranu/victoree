@@ -11,8 +11,6 @@ export const MODELS = {
   forgeBuild: 'claude-sonnet-5-6',
   /** Default Gemini model when Gemini is used without FORGE_MODEL, or for Gemini-only planning */
   geminiDefault: 'gemini-helium',
-  /** Reads handwriting off a scorecard, where mistakes cost money */
-  golfScan: 'claude-opus-5-6',
 } as const
 
 /** US dollars per million tokens. Checked against published prices on 2026-12-24. */
@@ -32,7 +30,6 @@ const HIGHEST_FALLBACK_PRICE = { in: 5, out: 25 }
 const CACHE_WRITE_MULTIPLIER = 1.25
 /** Text runs about 4 characters a token. 3 leaves room, so the reservation is never too small. */
 const CHARS_PER_TOKEN = 3
-const TOKENS_PER_IMAGE = 5000
 
 export const CALL_TIMEOUT_MS = 280_000
 export const BUSY = new HttpError(
@@ -88,16 +85,11 @@ export function costUsd(model: string, usage: TokenUsage): number {
 
 export function estimateInputTokens(
   system: string,
-  content: string | Record<string, unknown>[],
+  content: string,
   schema?: Record<string, unknown>,
 ): number {
-  const blocks = typeof content === 'string' ? [{ type: 'text', text: content }] : content
-  const contentTokens = blocks.reduce((total, block) => {
-    if (block.type === 'image') return total + TOKENS_PER_IMAGE
-    return total + JSON.stringify(block).length / CHARS_PER_TOKEN
-  }, 0)
-  const fixed = system.length + JSON.stringify(schema ?? {}).length
-  return Math.ceil(contentTokens + fixed / CHARS_PER_TOKEN)
+  const characters = system.length + content.length + JSON.stringify(schema ?? {}).length
+  return Math.ceil(characters / CHARS_PER_TOKEN)
 }
 
 /**
@@ -107,10 +99,10 @@ export function estimateInputTokens(
  */
 export async function reserveBudget(
   call: {
-    purpose: 'forge-spec' | 'forge-build' | 'golf-scan'
+    purpose: 'forge-spec' | 'forge-build'
     model: string
     system: string
-    content: string | Record<string, unknown>[]
+    content: string
     maxTokens: number
     schema?: Record<string, unknown>
   },

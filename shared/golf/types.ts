@@ -28,14 +28,14 @@ export interface WolfHole {
   outcome?: WolfOutcome
 }
 
+export const MAX_STROKES = 20
+
 export interface GolfHole {
   number: number
   par: number
   strokes: Record<string, number>
   putts: Record<string, number>
   wolf: WolfHole
-  /** Wolf points read from a paper card. When present they replace the worked-out points. */
-  wolfPoints?: Record<string, number>
   /** Hand-entered skin winner, or 'none'. Used only when skins are entered by hand. */
   skinId?: string
   /** Who three-putted, in the order it happened */

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { GolfRound } from '../../../shared/golf/types'
 import { useStored } from '../../design/storage'
-import { Button, IconButton, PageTitle, Segmented } from '../../design/ui'
+import { Button, PageTitle, Segmented } from '../../design/ui'
 import { useUndo } from '../../design/useUndo'
 import { HolesTab } from './HolesTab'
 import { PayoutTab } from './PayoutTab'
 import { isGolfRound, newRound, rememberSettings, ROUND_KEY } from './saved-round'
-import { ScanSheet } from './ScanSheet'
 import { SetupTab, TotalsTab, type RoundEditor } from './SetupTab'
 
 type Tab = 'setup' | 'score' | 'payout'
@@ -17,7 +16,6 @@ const hasScores = (round: GolfRound) =>
 export default function GolfPage() {
   const [round, setRound] = useStored(ROUND_KEY, isGolfRound, () => newRound())
   const [tab, setTab] = useState<Tab>(() => (hasScores(round) ? 'score' : 'setup'))
-  const [isScanning, setIsScanning] = useState(false)
   const { offerUndo, toast } = useUndo(setRound)
   useEffect(() => rememberSettings(round.settings), [round.settings])
 
@@ -34,18 +32,15 @@ export default function GolfPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 pb-24 sm:px-6">
       <PageTitle title="Golf">
-        <span className="flex items-center gap-1">
-          <IconButton icon="camera" label="Scan a scorecard" onClick={() => setIsScanning(true)} />
-          <Button
-            kind="quiet"
-            onClick={() => {
-              editor.changeWithUndo('Started a new round', newRound)
-              setTab('setup')
-            }}
-          >
-            New round
-          </Button>
-        </span>
+        <Button
+          kind="quiet"
+          onClick={() => {
+            editor.changeWithUndo('Started a new round', newRound)
+            setTab('setup')
+          }}
+        >
+          New round
+        </Button>
       </PageTitle>
       <div className="sticky top-(--top) z-20 -mx-4 mb-6 bg-page px-4 py-2">
         <Segmented
@@ -78,17 +73,6 @@ export default function GolfPage() {
           <TotalsTab {...editor} />
         ))}
       {tab === 'payout' && <PayoutTab round={round} />}
-      {isScanning && (
-        <ScanSheet
-          round={round}
-          onClose={() => setIsScanning(false)}
-          onApply={(next) => {
-            editor.changeWithUndo('Added the scanned scores', () => next)
-            setIsScanning(false)
-            setTab('score')
-          }}
-        />
-      )}
       {toast}
     </div>
   )

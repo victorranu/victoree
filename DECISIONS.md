@@ -277,3 +277,13 @@ speaks the Gemini streaming REST API (`streamGenerateContent?alt=sse`) with no n
 Planning stays on Haiku when `ANTHROPIC_API_KEY` is set (so Claude vs Gemini game builds share the
 same spec planner) and falls back to `gemini-helium` when only `GEMINI_API_KEY` is set. Scorecard
 scanning stays on Claude Opus.
+
+### DEC-037 · 2026-12-24 · Scorecard scanning is removed
+
+Nobody has asked for it, and it needed a Claude key of its own. The page, the function, the reader and
+its tests are gone, and the site no longer asks for the camera. Scores are typed in. To bring it back,
+start from commit a1e6208, the last one that has it.
+
+`gemini-helium` writes the games. On 2026-12-24 all four Gemini models built one playable game each from
+the same idea with a real key: helium 25s and $0.05, hydrogen 24s and $0.05, neon 45s and $0.10, carbon
+49s and $0.11. Helium looked the most finished. One game each is a first look, not a benchmark.

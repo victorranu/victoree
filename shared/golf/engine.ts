@@ -98,10 +98,6 @@ function defaultWolf(round: GolfRound, holeIndex: number, pointsSoFar: PerPlayer
 function scoreWolfHole(round: GolfRound, hole: GolfHole, wolfId: string): WolfHoleResult {
   const ids = idsOf(round)
   const none = { wolfId, outcome: null, points: forEach(ids, () => 0) }
-  if (hole.wolfPoints) {
-    const written = hole.wolfPoints
-    return { ...none, points: forEach(ids, (id) => written[id] ?? 0) }
-  }
   const { choice, partnerId } = hole.wolf
   if (!choice) return none
   const hasPartner = partnerId !== undefined && partnerId !== wolfId && ids.includes(partnerId)

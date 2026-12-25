@@ -22,8 +22,8 @@ npm run dev
 Open <http://localhost:5173>. That one command runs the pages and the `api/` functions, and creates a
 local database in `.data/local.db`. No accounts or keys are needed.
 
-To switch on Forge and scorecard scanning, copy `.env.example` to `.env.local`, add an Anthropic API
-key there, and restart. Without a key, both explain that they are off.
+To switch on Forge, copy `.env.example` to `.env.local`, add an Anthropic or Gemini API key there, and
+restart. Without a key, Forge explains that it is off.
 
 ## Tests
 
@@ -43,7 +43,6 @@ those: `npm run showcase -- golfRound poker`.
 | In | Out |
 | --- | --- |
 | Taps, scores, focus notes, game ideas | Rows in the libSQL database (`db/migrations/`) |
-| A scorecard photo, sent to the Claude API and never stored | Scores to review before they count |
 | Golf rounds, poker games and saved bets | Kept in the browser on that device only |
 
 ## Configuration
@@ -54,8 +53,8 @@ only, never from the shell. None are committed.
 | Name | What | If empty |
 | --- | --- | --- |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Database | Local file |
-| `ANTHROPIC_API_KEY` | Forge and scanning | Both are off |
-| `FORGE_MODEL` | The Claude model that writes games: `claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6` or `claude-fable-5-2` | `claude-sonnet-5-6` |
+| `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | Forge. One is enough. | Forge is off |
+| `FORGE_MODEL` | The model that writes games. The names are in `.env.example`. | `claude-sonnet-5-6`, or `gemini-helium` with only a Gemini key |
 | `AI_MONTHLY_CAP_USD` | Hard monthly AI limit | 10 |
 | `IP_HASH_SALT` | Mixed into the IP hash for rate limits | Works, but the hash is easier to guess. Set it before going live. |
 

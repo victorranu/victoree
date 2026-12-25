@@ -7,7 +7,6 @@ import {
   withPutts,
   wolfByHole,
 } from '../shared/golf/engine.js'
-import { applyScan, matchPlayers, parseScannedCard } from '../shared/golf/scan.js'
 import { DEFAULT_SETTINGS, emptyHole, type GolfHole, type GolfRound } from '../shared/golf/types.js'
 import { randomInt, seededRandom } from './random.js'
 
@@ -269,56 +268,5 @@ describe('the whole round', () => {
       expect(net.every(Number.isInteger)).toBe(true)
       expect(net.reduce((a, b) => a + b, 0)).toBe(0)
     }
-  })
-})
-
-describe('scorecard review', () => {
-  const cell = (hole: number, value: number | null, confidence = 'high') => ({
-    hole,
-    value,
-    confidence,
-  })
-
-  it('matches names to players, closest first', () => {
-    const { players } = makeRound()
-    expect(matchPlayers(['Vic', 'R', 'sam', 'Zed'], players)).toEqual(['V', 'R', 'S', null])
-  })
-
-  it('blanks impossible numbers and flags them', () => {
-    const card = parseScannedCard({
-      pars: [cell(1, 9), cell(40, 4)],
-      players: [{ name: 'V', strokes: [cell(1, 44)], wolfPoints: [], skinHoles: [1, 99] }],
-    })
-    expect(card.pars).toEqual([{ hole: 1, value: null, confidence: 'low' }])
-    expect(card.players[0].strokes[0]).toEqual({ hole: 1, value: null, confidence: 'low' })
-    expect(card.players[0].skinHoles).toEqual([1])
-  })
-
-  it('refuses an answer in the wrong shape', () => {
-    expect(() => parseScannedCard({})).toThrow(/no players/)
-    expect(() => parseScannedCard({ pars: [{ hole: 'x' }], players: [] })).toThrow(
-      /unexpected shape/,
-    )
-  })
-
-  it('goes into the round only for matched rows, and becomes money', () => {
-    const card = parseScannedCard({
-      pars: [cell(1, 5)],
-      players: [
-        { name: 'V', strokes: [cell(1, 3), cell(12, 4)], wolfPoints: [cell(1, 4)], skinHoles: [1] },
-        { name: '?', strokes: [cell(1, 9)], wolfPoints: [], skinHoles: [] },
-      ],
-    })
-    const before = makeRound(9)
-    const after = applyScan(before, card, ['V', null])
-    expect(after.holes).toHaveLength(18)
-    expect(after.holes[0]).toMatchObject({
-      par: 5,
-      strokes: { V: 3 },
-      wolfPoints: { V: 4 },
-      skinId: 'V',
-    })
-    expect(before.holes[0].strokes).toEqual({})
-    expect(scoreRound(after)).toMatchObject({ wolfPoints: { V: 4 }, skins: { V: 1 } })
   })
 })

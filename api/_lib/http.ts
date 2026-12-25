@@ -39,18 +39,16 @@ export function route(handler: (request: Request) => Promise<Response>) {
  * Reads a JSON object. Requiring the JSON content type also blocks form posts from other sites.
  * @throws HttpError 415, 413 or 400
  */
-export async function readJson(
-  request: Request,
-  maxBytes: number = LIMITS.jsonBodyBytes,
-): Promise<Record<string, unknown>> {
+export async function readJson(request: Request): Promise<Record<string, unknown>> {
   if (!request.headers.get('content-type')?.startsWith('application/json')) {
     throw new HttpError(415, 'bad_type', 'Send JSON.')
   }
-  if (Number(request.headers.get('content-length') ?? 0) > maxBytes) {
+  if (Number(request.headers.get('content-length') ?? 0) > LIMITS.jsonBodyBytes) {
     throw new HttpError(413, 'too_big', 'That is too big to send.')
   }
   const text = await request.text()
-  if (text.length > maxBytes) throw new HttpError(413, 'too_big', 'That is too big to send.')
+  if (text.length > LIMITS.jsonBodyBytes)
+    throw new HttpError(413, 'too_big', 'That is too big to send.')
   let body: unknown
   try {
     body = JSON.parse(text)

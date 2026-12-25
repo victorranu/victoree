@@ -7,8 +7,8 @@ import {
   wolfByHole,
   type WolfHoleResult,
 } from '../../../shared/golf/engine'
-import { MAX_STROKES } from '../../../shared/golf/scan'
 import {
+  MAX_STROKES,
   MIN_WOLF_PLAYERS,
   type GolfHole,
   type GolfRound,
@@ -99,24 +99,6 @@ function Wolf({ round, hole, setHole, result }: HoleProps & { result: WolfHoleRe
   const { wolf } = hole
   const setWolf = (change: WolfHole) =>
     setHole((current) => ({ ...current, wolf: { ...current.wolf, ...change } }))
-  if (hole.wolfPoints) {
-    return (
-      <section aria-label="Wolf" className="mt-8">
-        <h3 className="text-lg font-bold">Wolf</h3>
-        <p className="text-muted">
-          Points from the scanned card:{' '}
-          {round.players.map((p) => `${p.name} ${hole.wolfPoints?.[p.id] ?? 0}`).join(', ')}.
-        </p>
-        <Button
-          kind="plain"
-          className="-ml-3 px-3"
-          onClick={() => setHole((current) => ({ ...current, wolfPoints: undefined }))}
-        >
-          Work it out here instead
-        </Button>
-      </section>
-    )
-  }
   return (
     <section aria-label="Wolf" className="mt-8">
       <div className="mb-3 flex items-center justify-between gap-3">

@@ -2,7 +2,6 @@
 // collected, so one run shows everything that is wrong.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { CARD, UNSURE } from './answers.mjs'
 import { sleep } from './browser.mjs'
 import { NEIGHBORHOODS } from '../../shared/neighborhoods.ts'
 
@@ -179,76 +178,6 @@ export async function golfRound({ device, origin, check, shoot }) {
   await device.open(`${origin}/golf`)
   await device.tap('Payout')
   check.equal('Golf: the round survives a reload', (await device.evaluate(PAYMENTS)).length, 2)
-}
-
-/** Photographs a drawn scorecard, sends it, corrects it, and settles the round. */
-export async function golfScan({ device, origin, check, shoot, workDir }) {
-  await device.open('data:text/html,<main></main>')
-  const row = (cells) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`
-  await device.evaluate(
-    `document.body.innerHTML = ${JSON.stringify(
-      `<style>body{margin:0;background:#cbbf9f;padding:20px}table{background:#fdfcf4;border-collapse:collapse;font:22px "Bradley Hand",cursive;transform:rotate(-1.5deg)}td{border:1px solid #789;padding:9px 7px;text-align:center}</style><table>${[
-        ['Hole', ...range(9).map((n) => n + 1)],
-        ['Par', ...CARD.pars],
-        ...CARD.players.map((player) => [player.name, ...player.strokes]),
-      ]
-        .map(row)
-        .join('')}</table>`,
-    )}`,
-  )
-  const photo = `${workDir}/card.jpg`
-  await device.screenshot(photo)
-
-  await device.open(`${origin}/golf`)
-  await addPlayers(device, ['Ann', 'Ben', 'Cal', 'Dee'])
-  await device.tap('Remove Dee')
-  await turnOn(device, 'Skins')
-  await turnOn(device, 'Wolf')
-  await device.tap('Scan a scorecard')
-  await device.waitFor(`!!window.__named('Take or choose a photo')`)
-  const { root } = await device.page('DOM.getDocument')
-  const { nodeId } = await device.page('DOM.querySelector', {
-    nodeId: root.nodeId,
-    selector: 'input[type=file]',
-  })
-  await device.page('DOM.setFileInputFiles', { nodeId, files: [photo] })
-  await device.seesText('2 numbers need a look.')
-  check.equal(
-    'Scan: names on the card match the players',
-    await device.evaluate(
-      `[...document.querySelectorAll('dialog select')].map((s) => s.selectedOptions[0].textContent)`,
-    ),
-    ['Ann', 'Ben', 'Cal'],
-  )
-  check.equal(
-    'Scan: nothing reaches the round before it is applied',
-    await device.evaluate(
-      `JSON.parse(localStorage.getItem('vr-golf-round-1')).holes.some((h) => Object.keys(h.strokes).length > 0)`,
-    ),
-    false,
-  )
-  await shoot('golf-scan', '/golf', { stay: true })
-  for (const { player, hole } of UNSURE) {
-    const { name, strokes } = CARD.players[player]
-    await device.type(`${name}, hole ${hole}, please check`, strokes[hole - 1])
-  }
-  await device.tap('Apply to the round')
-  await device.tap('Whole card')
-  await device.tap('Payout')
-  // Skins by hand: Ben wins 4 and 9, plus nothing else alone at the low score.
-  const alone = range(9).map((h) => {
-    const scores = CARD.players.map((p) => p.strokes[h])
-    const low = Math.min(...scores)
-    return scores.filter((s) => s === low).length === 1 ? scores.indexOf(low) : -1
-  })
-  const skins = [0, 1, 2].map((player) => alone.filter((winner) => winner === player).length)
-  const total = skins.reduce((sum, count) => sum + count, 0)
-  const expected = skins.map((count) => (count * 3 - total) * 100)
-  check.equal('Scan: corrected card flows into the payout', await device.evaluate(NETS), {
-    Ann: expected[0],
-    Ben: expected[1],
-    Cal: expected[2],
-  })
 }
 
 export async function poker({ device, origin, check, shoot }) {

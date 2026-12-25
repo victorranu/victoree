@@ -8,7 +8,6 @@ import { POST as startPlay } from '../api/arcade/plays.js'
 import { POST as submit } from '../api/arcade/scores.js'
 import { GET as getGame } from '../api/forge/[id].js'
 import { GET as recent, POST as forge } from '../api/forge/index.js'
-import { POST as scan } from '../api/golf/scan.js'
 import { startFakeClaude, type FakeAnswer } from '../scripts/fake-claude.mjs'
 import { startFakeGemini, type FakeGeminiAnswer } from '../scripts/fake-gemini.mjs'
 import { codeProblems } from '../shared/forge.js'
@@ -325,47 +324,5 @@ describe('Forge with Gemini', () => {
     }
     geminiAnswers = [{ text: '{"isAllowed"', finishReason: 'MAX_TOKENS' }]
     expect((await build((await newDevice()).token)).body.at(-1).message).toMatch(/did not finish/)
-  })
-})
-
-describe('scorecard scan', () => {
-  const cell = { hole: 1, value: 4, confidence: 'high' }
-  const body = { imageBase64: '/9j/AAAA', playerNames: ['Victor'] }
-
-  it('returns a checked card and keeps no photo', async () => {
-    answers = [
-      {
-        text: JSON.stringify({
-          pars: [cell],
-          players: [
-            { name: 'Vic', strokes: [{ ...cell, value: 77 }], wolfPoints: [], skinHoles: [] },
-          ],
-        }),
-      },
-    ]
-    const { token } = await newDevice()
-    const { status, body: card } = await call(scan, '/api/golf/scan', { token, body })
-    expect(status).toBe(200)
-    expect(card.players[0].strokes[0]).toEqual({ hole: 1, value: null, confidence: 'low' })
-    expect(fake.requests[0]).toMatchObject({
-      model: 'claude-opus-5-6',
-      messages: [{ content: [{ type: 'image' }, { type: 'text' }] }],
-    })
-    const { rows } = await getDb().execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-    for (const { name } of rows) {
-      const { rows: content } = await getDb().execute(`SELECT * FROM "${String(name)}"`)
-      expect(JSON.stringify(content)).not.toContain('/9j/AAAA')
-    }
-  })
-
-  it('says when there is no card, when it is not a photo, and when there is no key', async () => {
-    const { token } = await newDevice()
-    answers = [{ text: '{"pars":[],"players":[]}' }]
-    expect((await call(scan, '/api/golf/scan', { token, body })).body.code).toBe('no_card')
-    expect(
-      (await call(scan, '/api/golf/scan', { token, body: { imageBase64: 'PHN2Zz4=' } })).body.code,
-    ).toBe('bad_image')
-    vi.stubEnv('ANTHROPIC_API_KEY', '')
-    expect((await call(scan, '/api/golf/scan', { token, body })).body.code).toBe('no_ai')
   })
 })

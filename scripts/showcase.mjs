@@ -151,7 +151,6 @@ async function run() {
         check,
         canary,
         addForgeGame,
-        workDir: WORK,
         shoot: photographer(device, PHONE),
       })
       const problems = device.problems.filter(

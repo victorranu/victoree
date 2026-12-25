@@ -38,7 +38,7 @@ does not apply. Record each port in DECISIONS.md with the source repo and commit
 ## Stack
 
 Vite + React 19 + TypeScript (strict) + Tailwind v4 + react-router. One Vercel project.
-Vercel Functions in `api/`. Turso (libSQL) database. Claude API for Forge and scorecard scanning.
+Vercel Functions in `api/`. Turso (libSQL) database. Claude or Gemini API for Forge.
 Tests: Vitest + Testing Library. Lint/format: eslint + prettier (U8.2).
 
 ## Where things live

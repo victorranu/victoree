@@ -1,26 +1,16 @@
-import {
-  BUSY,
-  CALL_TIMEOUT_MS,
-  forgeBuildModel,
-  MODELS,
-  readSseJson,
-  recordActualCost,
-  reserveBudget,
-} from './ai-budget.js'
+import { BUSY, CALL_TIMEOUT_MS, readSseJson, recordActualCost, reserveBudget } from './ai-budget.js'
 import { HttpError } from './http.js'
 
 /** The only code that calls Claude. Model ids and prices live in ai-budget.ts. */
-
-export { forgeBuildModel, MODELS }
 
 const API_VERSION = '2026-10-21'
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 
 export interface ClaudeCall {
-  purpose: 'forge-spec' | 'forge-build' | 'golf-scan'
+  purpose: 'forge-spec' | 'forge-build'
   model: string
   system: string
-  content: string | Record<string, unknown>[]
+  content: string
   effort: 'low' | 'medium' | 'high'
   maxTokens: number
   /** JSON Schema. When set, the answer is JSON in this shape. */
