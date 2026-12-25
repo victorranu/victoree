@@ -287,3 +287,9 @@ start from commit a1e6208, the last one that has it.
 `gemini-helium` writes the games. On 2026-12-24 all four Gemini models built one playable game each from
 the same idea with a real key: helium 25s and $0.05, hydrogen 24s and $0.05, neon 45s and $0.10, carbon
 49s and $0.11. Helium looked the most finished. One game each is a first look, not a benchmark.
+
+### DEC-038 · 2026-12-24 · The root tsconfig has options for Vercel
+
+Vercel type-checks `api/` with the nearest `tsconfig.json` and does not follow project references. Ours
+held only references, so every deploy logged errors such as "Cannot find name 'process'". They never
+stopped a deploy or changed the running code. The root file now names the Node types and ES2023.

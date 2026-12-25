@@ -1,4 +1,14 @@
 {
+  // Vercel type-checks api/ with this file and does not follow the references, so it needs its own
+  // options. "npm run build" uses the two files below instead (DEC-038).
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "module": "nodenext",
+    "strict": true,
+    "skipLibCheck": true
+  },
   "files": [],
   "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
 }
