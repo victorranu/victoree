@@ -199,8 +199,7 @@ async function openDevice({ send, listeners }, size) {
     async open(url) {
       await page('Page.navigate', { url })
       await waitFor(
-        // The address asked for, not the one showing: Odds puts the bet into it once it has loaded.
-        `performance.getEntriesByType('navigation')[0]?.name === ${JSON.stringify(url)} && document.readyState === 'complete' && !!document.querySelector('main') && !document.querySelector('[aria-busy=true]')`,
+        `location.href === ${JSON.stringify(url)} && document.readyState === 'complete' && !!document.querySelector('main') && !document.querySelector('[aria-busy=true]')`,
       )
     },
     async tap(name, { isExact = true } = {}) {

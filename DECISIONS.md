@@ -293,9 +293,3 @@ the same idea with a real key: helium 25s and $0.05, hydrogen 24s and $0.05, neo
 Vercel type-checks `api/` with the nearest `tsconfig.json` and does not follow project references. Ours
 held only references, so every deploy logged errors such as "Cannot find name 'process'". They never
 stopped a deploy or changed the running code. The root file now names the Node types and ES2023.
-
-### DEC-039 · 2026-12-25 · The Odds address always names the bet
-
-A bet sent from the browser's own share menu went out as plain `/odds`, with no picture, because only the
-Share bet button used the full link. The page now puts the bet on screen into its address shortly after
-typing stops, so every way of sharing it sends the same link.

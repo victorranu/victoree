@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useLocation, useMatch, useNavigate } from 'react-router'
+import { useState } from 'react'
+import { useMatch, useNavigate } from 'react-router'
 import { formatCents, parseDollars } from '../../../shared/money'
 import {
   betPath,
@@ -41,9 +41,6 @@ const BOX =
   'flex items-baseline rounded-2xl border-2 border-transparent bg-soft px-3 focus-within:border-accent sm:px-4'
 const INPUT = 'w-full min-w-0 bg-transparent font-bold tracking-tight focus:outline-none'
 
-/** Long enough to skip the numbers in between while someone is typing. */
-const ADDRESS_DELAY_MS = 400
-
 /** "10" or "18.52", the way a person would type it. */
 const plainDollars = (cents: number) => (cents / 100).toFixed(2).replace(/\.00$/, '')
 
@@ -56,7 +53,6 @@ const draftOf = (bet: Bet): Draft => ({
 /** Every field is live. Type in any one and the rest follow. */
 export default function OddsPage() {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
   const link = useMatch('/odds/bet/:odds/:stake')?.params
   const linked = link ? parseBetLink(link.odds ?? '', link.stake ?? '') : null
 
@@ -83,24 +79,12 @@ export default function OddsPage() {
   const isWinRounded = isWinTyped && result !== null && result.profitCents !== wantedCents
   const isSaved = bet !== null && bets.some((saved) => betPath(saved) === betPath(bet))
 
-  // Phones share the address of the page, so it always names the bet on screen (DEC-039).
-  // A broken link keeps its address, and its message, until something is typed.
-  const isBrokenLink = link !== undefined && !linked
-  const address = isBrokenLink ? null : bet ? betPath(bet) : '/odds'
-  useEffect(() => {
-    if (address === null || address === pathname) return
-    const timer = setTimeout(
-      () => navigate(address, { replace: true, state: { isSamePage: true } }),
-      ADDRESS_DELAY_MS,
-    )
-    return () => clearTimeout(timer)
-  }, [address, pathname, navigate])
-
   const change = (next: Draft, nextExact: Bet['odds'] | null) => {
     setDraft(next)
     setExact(nextExact)
     writeStored(DRAFT_KEY, next)
-    if (isBrokenLink) navigate('/odds', { replace: true, state: { isSamePage: true } })
+    // The address no longer matches what is on the page.
+    if (link) navigate('/odds', { replace: true, state: { isSamePage: true } })
   }
   const save = () => bet && setBets((saved) => [bet, ...saved].slice(0, MAX_SAVED))
   const remove = (gone: Bet) => {
