@@ -318,3 +318,10 @@ it. A shared hedge holds both bets in its link, like a bet does (DEC-025).
 
 **Adding a game** now also needs a line in `shared/previews.ts`, in the `vercel.json` game list, in
 `shared/arcade.ts` and in `make-share-pictures.mjs`. Tests fail until the first three match.
+
+### DEC-041 · 2026-12-25 · World Circuit is gone, and Alameda Landing made the games
+
+World Circuit was the old site's name. Visitors now see "Arcade" and "Sweet Victoree". The arcade games
+and Lemon Drop are credited to Alameda Landing, Victor's own neighborhood, which is
+`OWNER_NEIGHBORHOOD` in `shared/neighborhoods.ts` and is never given to a visitor. No device had it.
+Games people make keep the name of the device that made them, as before.

@@ -118,8 +118,9 @@ export function GameCard({ definition }: { definition: GameDefinition }) {
           className="px-4"
         />
       </div>
-      <p aria-hidden className="h-6 text-sm text-muted">
-        Scroll for the next game
+      <p className="h-6 text-sm text-muted">
+        Made by {definition.creatorHandle}
+        <span aria-hidden> · Scroll for the next one</span>
       </p>
 
       {openSheet === 'about' && (

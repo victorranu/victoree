@@ -21,7 +21,7 @@ export const definition: GameDefinition = {
     `Final Offset: ${r.tiebreak !== undefined ? r.tiebreak.toFixed(1) : 0}%`,
   ],
   endMessage: (r) => (r.metrics?.cutoff === 1 ? "⚡ Safety cutoff: overcharge protection at 100%" : null),
-  creatorHandle: "VICTOR",
+  creatorHandle: "Alameda Landing",
   origin: "core",
   load: () => import("./Game"),
 };

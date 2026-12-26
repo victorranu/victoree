@@ -4,7 +4,7 @@
 
 - Sweet Victoree is live at <https://www.sweetvictoree.com>, on Vercel with a Turso database. Code is at
   `victorranu/victoree` on GitHub. www.victoreehq.com still serves the site too and should redirect.
-- Tour, test results and deployment checklist: `docs/SHOWCASE.md`. Decisions: `DECISIONS.md` to DEC-040.
+- Tour, test results and deployment checklist: `docs/SHOWCASE.md`. Decisions: `DECISIONS.md` to DEC-041.
 - Added 2026-12-25: hedging in Odds, and a share picture for every page, game, score and made game. Golf and
   poker results share as an image.
 - Removed 2026-12-24: scorecard scanning (DEC-037).

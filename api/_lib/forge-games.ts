@@ -1,12 +1,13 @@
 import type { ForgeGame, ForgeGameSummary, ForgeSpec } from '../../shared/forge.js'
 import { FORGE_GAME_ID_PREFIX, FORGE_PUBLIC_ID } from '../../shared/forge.js'
+import { OWNER_NEIGHBORHOOD } from '../../shared/neighborhoods.js'
 import { getDb } from './db.js'
 import { DEMO_CODE, DEMO_PUBLIC_ID, DEMO_SPEC } from './forge-demo.js'
 
 const DEMO: ForgeGame = {
   publicId: DEMO_PUBLIC_ID,
   title: DEMO_SPEC.title,
-  creator: 'World Circuit',
+  creator: OWNER_NEIGHBORHOOD,
   spec: DEMO_SPEC,
   code: DEMO_CODE,
 }
@@ -26,7 +27,7 @@ export async function findForgeGame(publicId: string): Promise<ForgeGame | null>
   return {
     publicId,
     title: spec.title,
-    creator: String(rows[0].moniker ?? 'World Circuit'),
+    creator: String(rows[0].moniker ?? OWNER_NEIGHBORHOOD),
     spec,
     code: String(rows[0].code),
   }
@@ -44,7 +45,7 @@ export async function recentForgeGames(): Promise<ForgeGameSummary[]> {
   const made = rows.map((row) => ({
     publicId: String(row.public_id),
     title: (JSON.parse(String(row.spec)) as ForgeSpec).title,
-    creator: String(row.moniker ?? 'World Circuit'),
+    creator: String(row.moniker ?? OWNER_NEIGHBORHOOD),
   }))
   return [...made, { publicId: DEMO.publicId, title: DEMO.title, creator: DEMO.creator }]
 }

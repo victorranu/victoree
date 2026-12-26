@@ -2,7 +2,7 @@
 
 ## Purpose
 
-One site for Victor's side projects: the World Circuit arcade (with Forge, a prompt-to-game
+One site for Victor's side projects: an arcade (with Forge, a prompt-to-game
 builder), a Pomodoro log, Golf and Poker payout calculators, a betting odds converter, and an About
 page. No logins: every device gets a Bay Area neighborhood name and a visit count, and the arcade
 leaderboards reset every Sunday at midnight Pacific.

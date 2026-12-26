@@ -157,3 +157,6 @@ const BY_CITY: Readonly<Record<string, string>> = {
 const allNames = Object.values(BY_CITY).flatMap((names) => names.split(/\s*,\s*/))
 
 export const NEIGHBORHOODS: readonly string[] = [...new Set(allNames)]
+
+/** Victor's own name here. The arcade games are credited to it, and no visitor is ever given it. */
+export const OWNER_NEIGHBORHOOD = 'Alameda Landing'

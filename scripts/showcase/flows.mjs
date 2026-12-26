@@ -573,6 +573,14 @@ export async function forge({ device, origin, check, shoot }) {
 /** The demo under "Make a game", for people who arrive before anyone has made one. */
 export async function forgeDemo({ device, origin, check, shoot }) {
   await device.open(`${origin}/arcade/forge`)
+  await device.seesText('Lemon Drop')
+  check.equal(
+    'Forge: the demo is credited to Alameda Landing',
+    await device.evaluate(
+      `[...document.querySelectorAll('main li a')].at(-1).innerText.replace(/\\s+/g, ' ').trim()`,
+    ),
+    'Lemon Drop Alameda Landing',
+  )
   await device.tap('Lemon Drop', { isExact: false })
   await device.waitFor(`!!document.querySelector('iframe')`)
   await sleep(700)

@@ -75,7 +75,7 @@ function Player({ game }: { game: ForgeGame }) {
           Leaderboard
         </Button>
         <ShareButton
-          text={`Try ${game.title}, made on World Circuit.`}
+          text={`Try ${game.title}, made on Sweet Victoree.`}
           url={window.location.origin + path}
         />
       </div>

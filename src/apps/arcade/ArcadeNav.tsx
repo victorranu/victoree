@@ -12,7 +12,7 @@ export function ArcadeNav() {
   const current = LINKS.slice(1).find((link) => pathname.startsWith(link.to)) ?? LINKS[0]
   return (
     <nav
-      aria-label="World Circuit"
+      aria-label="Arcade"
       className="mx-auto flex h-12 max-w-[600px] items-center justify-center gap-1"
     >
       {LINKS.map((link) => (

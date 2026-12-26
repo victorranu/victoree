@@ -1,4 +1,4 @@
-import { NEIGHBORHOODS } from './neighborhoods.js'
+import { NEIGHBORHOODS, OWNER_NEIGHBORHOOD } from './neighborhoods.js'
 
 /**
  * Picks the least-used neighborhood, at random among ties.
@@ -7,8 +7,9 @@ import { NEIGHBORHOODS } from './neighborhoods.js'
  */
 export function pickNeighborhood(usedCounts: ReadonlyMap<string, number>, random: number): string {
   const countOf = (name: string) => usedCounts.get(name) ?? 0
-  const fewest = Math.min(...NEIGHBORHOODS.map(countOf))
-  const candidates = NEIGHBORHOODS.filter((name) => countOf(name) === fewest)
+  const free = NEIGHBORHOODS.filter((name) => name !== OWNER_NEIGHBORHOOD)
+  const fewest = Math.min(...free.map(countOf))
+  const candidates = free.filter((name) => countOf(name) === fewest)
   return candidates[Math.floor(random * candidates.length)]
 }
 

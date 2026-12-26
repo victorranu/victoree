@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CORE_SCORE_RULES, rankValues, rejectReason } from '../shared/arcade.js'
 import { codeProblems, formatForgeScore, parseForgeSpec } from '../shared/forge.js'
 import { monikerFor, pickNeighborhood } from '../shared/monikers.js'
-import { NEIGHBORHOODS } from '../shared/neighborhoods.js'
+import { NEIGHBORHOODS, OWNER_NEIGHBORHOOD } from '../shared/neighborhoods.js'
 import { GAMES } from '../src/apps/arcade/games/registry'
 
 describe('score rules', () => {
@@ -79,5 +79,17 @@ describe('neighborhood names', () => {
     expect(pickNeighborhood(used, 0.99)).toBe('Niles')
     expect(monikerFor('Niles', 1)).toBe('Niles')
     expect(monikerFor('Niles', 3)).toBe('Niles 3')
+  })
+})
+
+describe('the owner’s name', () => {
+  it('is on every arcade game, and is never given to a visitor', () => {
+    expect(new Set(GAMES.map((game) => game.creatorHandle))).toEqual(new Set([OWNER_NEIGHBORHOOD]))
+    const others = NEIGHBORHOODS.filter((name) => name !== OWNER_NEIGHBORHOOD)
+    expect(others).toHaveLength(NEIGHBORHOODS.length - 1)
+    // Every other name is taken twice, so the owner's would be next if it were not held back.
+    const used = new Map(others.map((name) => [name, 2]))
+    for (const random of [0, 0.25, 0.5, 0.999])
+      expect(pickNeighborhood(used, random)).not.toBe(OWNER_NEIGHBORHOOD)
   })
 })

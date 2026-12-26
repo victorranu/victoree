@@ -120,7 +120,7 @@ function AppCards({ summary }: { summary: ArcadeSummary | null }) {
   return (
     <section aria-label="Apps" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       <div className="col-span-2 grid lg:col-span-1">
-        <AppCard to="/arcade" name="World Circuit" accent="var(--arcade)" big={arcade.big}>
+        <AppCard to="/arcade" name="Arcade" accent="var(--arcade)" big={arcade.big}>
           {arcade.line}
         </AppCard>
       </div>

@@ -16,7 +16,7 @@ export const definition: GameDefinition = {
     primary: { label: "Survival", direction: "desc", format: (n) => `${n.toFixed(1)}s` },
   },
   resultLines: (r) => [`Survival: ${r.score.toFixed(1)}s`],
-  creatorHandle: "VICTOR",
+  creatorHandle: "Alameda Landing",
   origin: "core",
   load: () => import("./Game"),
 };

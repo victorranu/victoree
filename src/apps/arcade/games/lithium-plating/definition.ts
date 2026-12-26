@@ -16,7 +16,7 @@ export const definition: GameDefinition = {
     primary: { label: "Ions", direction: "desc", format: (n) => `${n * 10} ions` },
   },
   resultLines: (r) => [`Lithium Intercalated: ${r.score * 10}`],
-  creatorHandle: "VICTOR",
+  creatorHandle: "Alameda Landing",
   origin: "core",
   load: () => import("./Game"),
 };
