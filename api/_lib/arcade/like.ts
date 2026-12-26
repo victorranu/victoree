@@ -1,9 +1,9 @@
-import { rulesFor } from '../_lib/boards.js'
-import { LIMITS } from '../_lib/config.js'
-import { HttpError, json, readJson, requireString, route } from '../_lib/http.js'
-import { requireDevice } from '../_lib/identity.js'
-import { useLimit } from '../_lib/ratelimit.js'
-import { readSocial, refuseBlocked, setLiked } from '../_lib/social.js'
+import { rulesFor } from '../boards.js'
+import { LIMITS } from '../config.js'
+import { HttpError, json, readJson, requireString, route } from '../http.js'
+import { requireDevice } from '../identity.js'
+import { useLimit } from '../ratelimit.js'
+import { readSocial, refuseBlocked, setLiked } from '../social.js'
 
 /** POST { gameId, isLiked }: turns this person's heart on or off. A like does not earn a name. */
 export const POST = route(async (request) => {

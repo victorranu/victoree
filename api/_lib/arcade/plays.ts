@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { PLAY_EXPIRES_MS } from '../../shared/arcade.js'
-import { rulesFor } from '../_lib/boards.js'
-import { LIMITS } from '../_lib/config.js'
-import { getDb } from '../_lib/db.js'
-import { json, readJson, requireString, route } from '../_lib/http.js'
-import { requireDevice } from '../_lib/identity.js'
-import { useLimit } from '../_lib/ratelimit.js'
+import { PLAY_EXPIRES_MS } from '../../../shared/arcade.js'
+import { rulesFor } from '../boards.js'
+import { LIMITS } from '../config.js'
+import { getDb } from '../db.js'
+import { json, readJson, requireString, route } from '../http.js'
+import { requireDevice } from '../identity.js'
+import { useLimit } from '../ratelimit.js'
 
 /** POST { gameId }: starts the server's clock for one run and returns a one-time ticket for it. */
 export const POST = route(async (request) => {

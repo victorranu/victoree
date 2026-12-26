@@ -1,11 +1,11 @@
-import { cleanComment, commentProblem } from '../../shared/comments.js'
-import { rulesFor } from '../_lib/boards.js'
-import { addComment, areCommentsOn, readComments } from '../_lib/comments.js'
-import { LIMITS } from '../_lib/config.js'
-import { HttpError, json, readJson, requireString, route } from '../_lib/http.js'
-import { findDevice, requireDevice } from '../_lib/identity.js'
-import { ipHash, useLimit } from '../_lib/ratelimit.js'
-import { refuseBlocked } from '../_lib/social.js'
+import { cleanComment, commentProblem } from '../../../shared/comments.js'
+import { rulesFor } from '../boards.js'
+import { addComment, areCommentsOn, readComments } from '../comments.js'
+import { LIMITS } from '../config.js'
+import { HttpError, json, readJson, requireString, route } from '../http.js'
+import { findDevice, requireDevice } from '../identity.js'
+import { ipHash, useLimit } from '../ratelimit.js'
+import { refuseBlocked } from '../social.js'
 
 const MAX_RAW_CHARS = 2000
 

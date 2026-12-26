@@ -1,9 +1,9 @@
-import { deleteComment, reportComment } from '../_lib/comments.js'
-import { LIMITS } from '../_lib/config.js'
-import { HttpError, json, readJson, requireNumber, requireString, route } from '../_lib/http.js'
-import { requireDevice } from '../_lib/identity.js'
-import { useLimit } from '../_lib/ratelimit.js'
-import { refuseBlocked } from '../_lib/social.js'
+import { deleteComment, reportComment } from '../comments.js'
+import { LIMITS } from '../config.js'
+import { HttpError, json, readJson, requireNumber, requireString, route } from '../http.js'
+import { requireDevice } from '../identity.js'
+import { useLimit } from '../ratelimit.js'
+import { refuseBlocked } from '../social.js'
 
 /** POST { action: "delete" | "report", id }: delete your own comment, or report someone else's. */
 export const POST = route(async (request) => {

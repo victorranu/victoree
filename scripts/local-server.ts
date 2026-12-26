@@ -50,15 +50,15 @@ async function openDatabase(envFile: string): Promise<void> {
   else await migrate(url)
 }
 
-/** Maps a request path to its function file, including [id] routes, the way Vercel does. */
+/** Maps a request path to its function file, including [id] and [action] routes, the way Vercel does. */
 function functionFile(pathname: string): string | null {
   if (!/^\/api\/[a-z0-9/_-]+$/i.test(pathname) || pathname.includes('/_')) return null
   const exact = `${pathname}.ts`
   if (existsSync(ROOT + exact)) return exact
   const index = `${pathname}/index.ts`
   if (existsSync(ROOT + index)) return index
-  const dynamic = pathname.replace(/\/[^/]+$/, '/[id].ts')
-  return existsSync(ROOT + dynamic) ? dynamic : null
+  const dynamic = ['[id].ts', '[action].ts'].map((name) => pathname.replace(/[^/]+$/, name))
+  return dynamic.find((file) => existsSync(ROOT + file)) ?? null
 }
 
 function toRequest(req: IncomingMessage): Request {

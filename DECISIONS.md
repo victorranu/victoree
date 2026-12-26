@@ -369,3 +369,10 @@ Up to 200 characters, drawn as plain text. Links, emails and phone numbers are r
 until Victor keeps or deletes it. A kept one is not hidden by later reports. Deleting erases the words.
 Limits are in `api/_lib/config.ts`. **Known limit:** without sign-in, someone can clear their browser and
 come back as a new person, so blocks and the two-person rule slow people down but cannot stop them all.
+
+### DEC-046 · 2026-12-26 · At most 12 functions
+
+The first deploy of DEC-042 to DEC-045 failed. `api/` had grown from 12 files to 19, and Vercel's free plan
+allows 12 functions, one per file. Eight arcade addresses now share `api/arcade/[action].ts`, with the code in
+`api/_lib/arcade/`. The addresses did not change. `tests/deploy-limits.test.ts` fails above 12.
+We are at 12, so the next new address has to join a shared file. **Rejected:** paying for Pro.

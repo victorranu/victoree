@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto'
-import { PLAY_EXPIRES_MS, rejectReason, type SubmittedResult } from '../../shared/arcade.js'
-import { weekAt } from '../../shared/week.js'
-import { ALL_TIME, readStanding, rulesFor, saveRun } from '../_lib/boards.js'
-import { LIMITS } from '../_lib/config.js'
-import { getDb } from '../_lib/db.js'
-import { HttpError, json, readJson, requireNumber, requireString, route } from '../_lib/http.js'
-import { requireDevice } from '../_lib/identity.js'
-import { useLimit } from '../_lib/ratelimit.js'
+import { PLAY_EXPIRES_MS, rejectReason, type SubmittedResult } from '../../../shared/arcade.js'
+import { weekAt } from '../../../shared/week.js'
+import { ALL_TIME, readStanding, rulesFor, saveRun } from '../boards.js'
+import { LIMITS } from '../config.js'
+import { getDb } from '../db.js'
+import { HttpError, json, readJson, requireNumber, requireString, route } from '../http.js'
+import { requireDevice } from '../identity.js'
+import { useLimit } from '../ratelimit.js'
 
 const MAX_METRICS = 10
 

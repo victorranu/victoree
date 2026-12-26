@@ -1,7 +1,7 @@
-import { weekAt } from '../../shared/week.js'
-import { ALL_TIME, readBoard, readStanding, rulesFor } from '../_lib/boards.js'
-import { HttpError, json, route } from '../_lib/http.js'
-import { findDevice } from '../_lib/identity.js'
+import { weekAt } from '../../../shared/week.js'
+import { ALL_TIME, readBoard, readStanding, rulesFor } from '../boards.js'
+import { HttpError, json, route } from '../http.js'
+import { findDevice } from '../identity.js'
 
 /** GET ?game=<id>&scope=week|all: the top 10 and where this device stands. */
 export const GET = route(async (request) => {

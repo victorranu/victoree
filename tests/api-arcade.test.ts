@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getDb } from '../api/_lib/db.js'
-import { GET as leaderboard } from '../api/arcade/leaderboard.js'
-import { POST as startPlay } from '../api/arcade/plays.js'
-import { POST as submit } from '../api/arcade/scores.js'
-import { GET as summary } from '../api/arcade/summary.js'
+import { GET as leaderboard } from '../api/_lib/arcade/leaderboard.js'
+import { POST as startPlay } from '../api/_lib/arcade/plays.js'
+import { POST as submit } from '../api/_lib/arcade/scores.js'
+import { GET as summary } from '../api/_lib/arcade/summary.js'
 import { advanceClock, call, newDevice, setClock, useTestDatabase } from './api-helpers.js'
 
 useTestDatabase()
