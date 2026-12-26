@@ -4,8 +4,9 @@ import { NotFound } from '../../app/ErrorPages'
 import { useVisitor } from '../../app/visitor-context'
 import { ApiError } from '../../api/client'
 import { doAsOwner, getOwnerOverview, type OwnerAction, type OwnerOverview } from '../../api/owner'
+import { byId } from '../arcade/games/registry'
 import { ConfirmButton } from '../../design/ConfirmButton'
-import { Button, Notice, PageTitle } from '../../design/ui'
+import { Button, Notice, PageTitle, Toggle } from '../../design/ui'
 
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const formatDay = (ms: number) => dayFormat.format(ms)
@@ -47,6 +48,49 @@ function Row({
   )
 }
 
+type OwnerComment = OwnerOverview['comments'][number]
+
+function CommentRow({
+  comment,
+  onRun,
+}: {
+  comment: OwnerComment
+  onRun: (action: OwnerAction) => void
+}) {
+  // Lemon Drop is built in, so the database has no title for it.
+  const game = byId.get(comment.gameId)?.title ?? comment.madeTitle ?? 'Lemon Drop'
+  const reports =
+    comment.reports > 0
+      ? `, ${comment.reports} ${comment.reports === 1 ? 'report' : 'reports'}`
+      : ''
+  return (
+    <Row
+      title={comment.body}
+      detail={`${comment.moniker} on ${game}, ${formatDay(comment.createdAtMs)}${reports}${comment.isHidden ? ', hidden' : ''}`}
+    >
+      {comment.needsReview && (
+        <Button
+          kind="quiet"
+          className="px-4"
+          onClick={() => onRun({ action: 'keepComment', id: comment.id })}
+        >
+          Keep
+        </Button>
+      )}
+      <ConfirmButton
+        label="Delete"
+        onConfirm={() => onRun({ action: 'deleteComment', id: comment.id })}
+      />
+      {comment.authorId !== null && !comment.isAuthorBlocked && (
+        <ConfirmButton
+          label="Block"
+          onConfirm={() => onRun({ action: 'block', id: comment.authorId! })}
+        />
+      )}
+    </Row>
+  )
+}
+
 function Dashboard() {
   const { refresh } = useVisitor()
   const [overview, setOverview] = useState<OwnerOverview | null>(null)
@@ -84,6 +128,38 @@ function Dashboard() {
       )}
       {overview && (
         <>
+          <div className="mb-10">
+            <Toggle
+              label="Comments"
+              hint={
+                overview.areCommentsOn ? 'On for every game' : 'Off everywhere. Nobody sees them.'
+              }
+              isOn={overview.areCommentsOn}
+              onChange={(isOn) => void run({ action: isOn ? 'commentsOn' : 'commentsOff' })}
+            />
+          </div>
+          <Section title="Reported comments" empty="Nothing to look at.">
+            {overview.comments
+              .filter((comment) => comment.needsReview)
+              .map((comment) => (
+                <CommentRow
+                  key={comment.id}
+                  comment={comment}
+                  onRun={(action) => void run(action)}
+                />
+              ))}
+          </Section>
+          <Section title="Latest comments" empty="None yet.">
+            {overview.comments
+              .filter((comment) => !comment.needsReview)
+              .map((comment) => (
+                <CommentRow
+                  key={comment.id}
+                  comment={comment}
+                  onRun={(action) => void run(action)}
+                />
+              ))}
+          </Section>
           <Section title="Your browsers" empty="None.">
             {overview.browsers.map((browser) => (
               <Row

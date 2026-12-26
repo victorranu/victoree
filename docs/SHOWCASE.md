@@ -161,7 +161,7 @@ Written before launch. The site is now live at sweetvictoree.com. Step 1 still m
 5. Vercel: import the repository. Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `GEMINI_API_KEY`, `FORGE_MODEL`,
    `AI_MONTHLY_CAP_USD` and `IP_HASH_SALT` as server-side variables. Never start a name with `VITE_`.
 6. Set a spending limit on the AI key too.
-7. Run `npm run db:migrate` against the Turso database.
+7. Run `npm run db:migrate:live` against the Turso database.
 8. On the preview address: play a game, build a Forge game, and check the headers. Shared bets need a public
    address, so turn off preview protection or test them after step 9.
 9. Point sweetvictoree.com at Vercel and repeat step 8 there. Send a bet link in WhatsApp and iMessage.

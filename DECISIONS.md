@@ -325,3 +325,47 @@ World Circuit was the old site's name. Visitors now see "Arcade" and "Sweet Vict
 and Lemon Drop are credited to Alameda Landing, Victor's own neighborhood, which is
 `OWNER_NEIGHBORHOOD` in `shared/neighborhoods.ts` and is never given to a visitor. No device had it.
 Games people make keep the name of the device that made them, as before.
+
+### DEC-042 · 2026-12-26 · Names are held for a visit and kept once they are earned
+
+Changes DEC-002, where every device kept its name forever. In two days 140 names were given and only 6 of
+those browsers started a game.
+
+- **Held:** a new visitor has a name right away, until 30 minutes after the last thing they did. Starting a
+  game holds it until that run can no longer be scored. A running Focus timer holds it until it ends.
+- **Theirs:** an accepted score, a finished Focus session (not a break), a made game or a comment keeps it
+  for good. Coming back on another Pacific day keeps it until 90 days without a visit.
+- **Freed:** the name goes to the next person who needs it. Its last person gets it back if it is still free.
+  Scores, visits, likes and logs belong to the device row, not the name, so nothing carries over.
+- **How:** the name stays in `devices.moniker`, which the database already keeps unique, so two people can
+  never share one. A freed device holds `~<id>` there. Each change is one statement (`api/_lib/names.ts`).
+  **Rejected:** a separate names table (two places to keep in step), rebuilding `devices` (risky, five tables
+  point to it).
+- Numbers are now the lowest one free, because a count is wrong once names can be freed.
+- Names given before this count as earned until `npm run names:release:live -- --apply` is run.
+- **Live data only by name:** `npm run dev`, `db:migrate`, `names:release` and `owner:link` use the practice
+  database whatever `.env.local` says. Only commands ending in `:live` use the real one. A test checks this.
+
+### DEC-043 · 2026-12-26 · Victor's browsers are linked to one profile, without a password
+
+One `devices` row is Alameda Landing. A linked browser keeps its own row and private ID and points at it
+with `linked_to`, so one can be unlinked alone. `npm run owner:link:live` prints a link that works once, for
+10 minutes. Only a hash of its code is stored, and the code sits after `#`, which browsers never send, so it
+is in no log. Only the button on the page uses it up, so a chat preview cannot. Linking moves the browser's
+scores, sessions, made games, likes and comments, all or nothing. They stay when it is unlinked.
+Every owner request goes through `requireOwner()` on the server.
+**Rejected:** a password (one more secret to lose). **Open:** Proterra policy asks for Okta, see HANDOFF.md.
+
+### DEC-044 · 2026-12-26 · Likes
+
+One per person and game, by primary key. The page says what the heart should be instead of "flip it", so a
+double tap or a retry is harmless. A like does not earn a name. Science moved to the line under the buttons
+to make room.
+
+### DEC-045 · 2026-12-26 · Comments show right away, and reports hide them
+
+Up to 200 characters, drawn as plain text. Links, emails and phone numbers are refused by
+`shared/comments.ts`, on the page and again on the server. Two different people's reports hide a comment
+until Victor keeps or deletes it. A kept one is not hidden by later reports. Deleting erases the words.
+Limits are in `api/_lib/config.ts`. **Known limit:** without sign-in, someone can clear their browser and
+come back as a new person, so blocks and the two-person rule slow people down but cannot stop them all.

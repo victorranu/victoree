@@ -7,10 +7,13 @@ const FORGET_MS = 4000
 export function ConfirmButton({
   label,
   question = 'Sure?',
+  isSubtle = false,
   onConfirm,
 }: {
   label: string
   question?: string
+  /** Small and gray, for lists where the words matter more than the button. */
+  isSubtle?: boolean
   onConfirm: () => void
 }) {
   const [isAsking, setIsAsking] = useState(false)
@@ -21,8 +24,12 @@ export function ConfirmButton({
   }, [isAsking])
   return (
     <Button
-      kind="quiet"
-      className={`px-4 ${isAsking ? 'text-bad' : ''}`}
+      kind={isSubtle ? 'plain' : 'quiet'}
+      className={
+        isSubtle
+          ? `-mr-3 px-3 text-sm ${isAsking ? 'text-bad!' : 'text-muted!'}`
+          : `px-4 ${isAsking ? 'text-bad' : ''}`
+      }
       onClick={() => {
         setIsAsking(!isAsking)
         if (isAsking) onConfirm()

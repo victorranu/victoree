@@ -1,3 +1,4 @@
+import { areCommentsOn, countComments } from './comments.js'
 import { getDb } from './db.js'
 import { HttpError } from './http.js'
 import type { Device } from './identity.js'
@@ -11,11 +12,19 @@ export function refuseBlocked(device: Device): void {
 }
 
 export async function readSocial(gameId: string, deviceId: number | null) {
-  const { rows } = await getDb().execute({
-    sql: `SELECT COUNT(*) AS likes, COALESCE(SUM(device_id = ?), 0) AS mine FROM likes WHERE game_id = ?`,
-    args: [deviceId, gameId],
-  })
-  return { likes: Number(rows[0].likes), isLiked: Number(rows[0].mine) > 0 }
+  const [{ rows }, isOn] = await Promise.all([
+    getDb().execute({
+      sql: `SELECT COUNT(*) AS likes, COALESCE(SUM(device_id = ?), 0) AS mine FROM likes WHERE game_id = ?`,
+      args: [deviceId, gameId],
+    }),
+    areCommentsOn(),
+  ])
+  return {
+    likes: Number(rows[0].likes),
+    isLiked: Number(rows[0].mine) > 0,
+    areCommentsOn: isOn,
+    comments: isOn ? await countComments(gameId) : 0,
+  }
 }
 
 /** Says what the heart should be, not "flip it", so sending it twice changes nothing. */

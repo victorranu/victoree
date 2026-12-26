@@ -726,8 +726,101 @@ export async function likes({ device, origin, check, shoot }) {
       'false',
     ])
   }
+  // The widest counts there can be, on the narrowest phone.
+  await device.resize({ width: 375, height: 667, isPhone: true })
+  const row = await device.evaluate(`(() => {
+    const buttons = [...${heart}.parentElement.children]
+    for (const button of buttons.slice(0, 2)) button.lastChild.textContent = '889K'
+    return [buttons[0].getBoundingClientRect().left >= 0, buttons.at(-1).getBoundingClientRect().right <= 375]
+  })()`)
+  check.equal('Likes: huge counts still fit a small phone', row, [true, true])
   await device.open(`${origin}/arcade/g/heat-sink`)
   await device.tap('Science')
   await device.seesText('Scored by')
   check.pass('Arcade: Science still opens')
+}
+
+/** Comments from writing one to reporting, hiding, reviewing and turning them all off. */
+export async function comments({ device, origin, check, shoot, makeOwnerCode }) {
+  const address = `${origin}/arcade/g/heat-sink`
+  const open = async (count) => {
+    await device.open(address)
+    await device.waitFor(
+      `!!document.querySelector('button[aria-label^="Comments"]:not(:disabled)')`,
+    )
+    await device.tap(`Comments, ${count}`)
+    await device.waitFor(`!!document.querySelector('dialog li')`)
+  }
+  const list = () => device.evaluate(`document.querySelector('dialog ul').innerText`)
+  /** Another person, without a browser of their own. */
+  const person = async (n) => {
+    const send = (path, body, token) =>
+      fetch(origin + path, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': `10.8.0.${n}`,
+          ...(token ? { 'x-vr-device': token } : {}),
+        },
+        body: JSON.stringify(body),
+      }).then((response) => response.json())
+    const { token } = await send('/api/visit', { path: '/' })
+    return (path, body) => send(path, body, token)
+  }
+  await open(0)
+  await device.seesText('No comments yet')
+  await device.type('Your comment', 'more at example.com')
+  await device.tap('Post')
+  await device.seesText('Links are not allowed here.')
+  await device.type('Your comment', '<img src=x onerror=alert(1)> 31 seconds, beat that 🔥')
+  await device.tap('Post')
+  await device.seesText('(you)')
+  check.equal(
+    'Comments: a link is refused, and code is shown as plain text',
+    await device.evaluate(
+      `[document.querySelector('dialog ul').innerText.includes('<img src=x onerror=alert(1)>'), document.querySelectorAll('dialog ul img').length]`,
+    ),
+    [true, 0],
+  )
+  const [first, second] = [await person(1), await person(2)]
+  const say = (from, body) => from('/api/arcade/comments', { gameId: 'heat-sink', body })
+  await say(first, 'The middle cell always gets me.')
+  const rude = await say(second, 'This one is rude.')
+  await open(3)
+  await shoot('comments', null, { stay: true })
+  await device.tap('Report')
+  await device.tap('Sure?')
+  await device.seesText('Thanks. We will take a look.')
+  await first('/api/arcade/comment-action', { action: 'report', id: rude.id })
+  await open(2)
+  check.equal('Comments: two reports hide one', (await list()).includes('rude'), false)
+
+  await device.open(`${origin}/owner/link#${makeOwnerCode()}`)
+  await device.tap('Make this browser Alameda Landing')
+  await device.seesText('This one is rude.')
+  await shoot('owner-comments', '/owner')
+  await device.tap('Keep')
+  await device.seesText('Nothing to look at.')
+  await open(3)
+  check.equal('Comments: the owner can bring it back', (await list()).includes('rude'), true)
+  await device.tap('Delete')
+  await device.tap('Sure?')
+  await device.waitFor(`document.querySelectorAll('dialog ul li').length === 2`)
+  check.pass('Comments: the owner can delete one')
+
+  await device.open(`${origin}/owner`)
+  await device.tap('Comments', { isExact: false })
+  await device.seesText('Off everywhere')
+  await device.open(address)
+  await device.waitFor(`!!document.querySelector('button[aria-label^="Like, "]:not(:disabled)')`)
+  check.equal(
+    'Comments: turned off, they are gone from the games',
+    await device.evaluate(
+      `document.querySelectorAll('[aria-label="Heat Sink"] button[aria-label^="Comments"]').length`,
+    ),
+    0,
+  )
+  await device.open(`${origin}/owner`)
+  await device.tap('Comments', { isExact: false })
+  await device.seesText('On for every game')
 }

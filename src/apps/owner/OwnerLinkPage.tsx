@@ -51,7 +51,7 @@ export default function OwnerLinkPage() {
         <>
           <p className="mt-3 text-muted">
             Everything already on this browser moves to {OWNER_NEIGHBORHOOD}: its scores, Focus
-            sessions and made games
+            sessions, made games, likes and comments
             {visit ? `. The name ${visit.moniker} goes back in the pot.` : '.'}
           </p>
           <p className="mt-3 text-muted">

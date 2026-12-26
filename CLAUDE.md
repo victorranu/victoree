@@ -80,7 +80,7 @@ Tests: Vitest + Testing Library. Lint/format: eslint + prettier (U8.2).
 ## Commands
 
 ```bash
-npm run dev        # Vite dev server
+npm run dev        # Vite dev server, practice database. dev:live uses the real one
 vercel dev         # app + api functions locally
 npm run build      # tsc -b && vite build
 npm run lint

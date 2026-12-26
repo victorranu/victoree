@@ -5,6 +5,8 @@ import { formatScore, formatTiebreak, instructionsFor } from '../format'
 import type { GameDefinition, GameResult } from '../games/types'
 import { Leaderboard } from '../score/Leaderboard'
 import { ResultSheet } from '../score/ResultSheet'
+import { CommentButton } from '../social/CommentButton'
+import { CommentsSheet } from '../social/CommentsSheet'
 import { LikeButton } from '../social/LikeButton'
 import { useSocial } from '../social/useSocial'
 import { useRun } from '../useRun'
@@ -41,11 +43,11 @@ export function GameCard({ definition }: { definition: GameDefinition }) {
   const cardRef = useRef<HTMLElement>(null)
   const [isVisible, setIsVisible] = useState(false)
   const [runKey, setRunKey] = useState(0)
-  const [openSheet, setOpenSheet] = useState<'none' | 'about' | 'board'>('none')
+  const [openSheet, setOpenSheet] = useState<'none' | 'about' | 'board' | 'comments'>('none')
   const [isTouch] = useState(() => matchMedia('(pointer: coarse)').matches)
   const run = useRun(definition.id)
   const { begin } = run
-  const { social, problem, toggleLike } = useSocial(definition.id, isVisible)
+  const { social, problem, toggleLike, reload } = useSocial(definition.id, isVisible)
   const isPaused = !isVisible || openSheet !== 'none'
 
   useEffect(() => {
@@ -106,13 +108,14 @@ export function GameCard({ definition }: { definition: GameDefinition }) {
       </div>
       <div className="flex h-18 w-full max-w-[600px] items-center justify-center gap-2">
         <LikeButton social={social} onToggle={() => void toggleLike()} />
-        <Button kind="quiet" className="px-4" onClick={() => setOpenSheet('board')}>
+        <CommentButton social={social} onOpen={() => setOpenSheet('comments')} />
+        <Button kind="quiet" className="px-3!" onClick={() => setOpenSheet('board')}>
           Leaderboard
         </Button>
         <ShareButton
           text={`Try ${definition.title}. It takes a minute.`}
           url={`${window.location.origin}/arcade/g/${definition.id}`}
-          className="px-3.5"
+          className="px-3!"
           isIconOnly
         />
       </div>
@@ -134,6 +137,14 @@ export function GameCard({ definition }: { definition: GameDefinition }) {
 
       {openSheet === 'about' && (
         <LearnMore definition={definition} onClose={() => setOpenSheet('none')} />
+      )}
+      {openSheet === 'comments' && (
+        <CommentsSheet
+          gameId={definition.id}
+          gameTitle={definition.title}
+          onChange={() => void reload()}
+          onClose={() => setOpenSheet('none')}
+        />
       )}
       {openSheet === 'board' && (
         <Sheet title={definition.title} onClose={() => setOpenSheet('none')}>

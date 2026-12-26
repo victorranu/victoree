@@ -8,6 +8,8 @@ import { Button, Notice, Sheet } from '../../../design/ui'
 import { ArcadeNav } from '../ArcadeNav'
 import { Leaderboard } from '../score/Leaderboard'
 import { ResultSheet } from '../score/ResultSheet'
+import { CommentButton } from '../social/CommentButton'
+import { CommentsSheet } from '../social/CommentsSheet'
 import { LikeButton } from '../social/LikeButton'
 import { useSocial } from '../social/useSocial'
 import { useRun } from '../useRun'
@@ -19,9 +21,9 @@ function Player({ game }: { game: ForgeGame }) {
   const sandbox = useRef<SandboxHandle>(null)
   const startedAtMs = useRef(0)
   const [problem, setProblem] = useState<string | null>(null)
-  const [isBoardOpen, setIsBoardOpen] = useState(false)
+  const [openSheet, setOpenSheet] = useState<'none' | 'board' | 'comments'>('none')
   const run = useRun(gameId)
-  const { social, problem: socialProblem, toggleLike } = useSocial(gameId, true)
+  const { social, problem: socialProblem, toggleLike, reload } = useSocial(gameId, true)
 
   const begin = () => {
     if (startedAtMs.current === 0) startedAtMs.current = Date.now()
@@ -63,7 +65,7 @@ function Player({ game }: { game: ForgeGame }) {
             ref={sandbox}
             code={game.code}
             title={game.title}
-            isPaused={isBoardOpen}
+            isPaused={openSheet !== 'none'}
             onPress={begin}
             onOver={finish}
             onFail={(reason) => {
@@ -75,19 +77,30 @@ function Player({ game }: { game: ForgeGame }) {
       )}
       <div className="flex justify-center gap-2 py-4">
         <LikeButton social={social} onToggle={() => void toggleLike()} />
-        <Button kind="quiet" onClick={() => setIsBoardOpen(true)}>
+        <CommentButton social={social} onOpen={() => setOpenSheet('comments')} />
+        <Button kind="quiet" className="px-3!" onClick={() => setOpenSheet('board')}>
           Leaderboard
         </Button>
         <ShareButton
           text={`Try ${game.title}, made on Sweet Victoree.`}
           url={window.location.origin + path}
+          className="px-3!"
+          isIconOnly
         />
       </div>
       <p aria-live="polite" className="min-h-6 text-center text-sm text-muted">
         {socialProblem}
       </p>
-      {isBoardOpen && (
-        <Sheet title={game.title} onClose={() => setIsBoardOpen(false)}>
+      {openSheet === 'comments' && (
+        <CommentsSheet
+          gameId={gameId}
+          gameTitle={game.title}
+          onChange={() => void reload()}
+          onClose={() => setOpenSheet('none')}
+        />
+      )}
+      {openSheet === 'board' && (
+        <Sheet title={game.title} onClose={() => setOpenSheet('none')}>
           <Leaderboard gameId={gameId} format={format} />
         </Sheet>
       )}

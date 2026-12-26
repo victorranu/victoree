@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { InStatement } from '@libsql/client'
+import { areCommentsOn, commentsForOwner } from './comments.js'
 import { getDb } from './db.js'
 import { HttpError } from './http.js'
 import { requireDevice, type Device } from './identity.js'
@@ -30,7 +31,7 @@ function moveEverything(from: number, to: number): InStatement[] {
   const isLinked = 'EXISTS (SELECT 1 FROM devices d WHERE d.id = :from AND d.linked_to = :to)'
   const args = { from, to }
   return [
-    ...['plays', 'scores', 'visits', 'forge_games'].map((table) => ({
+    ...['plays', 'scores', 'visits', 'forge_games', 'comments'].map((table) => ({
       sql: `UPDATE ${table} SET device_id = :to WHERE device_id = :from AND ${isLinked}`,
       args,
     })),
@@ -64,6 +65,11 @@ function moveEverything(from: number, to: number): InStatement[] {
       args,
     },
     { sql: `DELETE FROM likes WHERE device_id = :from AND ${isLinked}`, args },
+    {
+      sql: `UPDATE OR IGNORE comment_reports SET device_id = :to WHERE device_id = :from AND ${isLinked}`,
+      args,
+    },
+    { sql: `DELETE FROM comment_reports WHERE device_id = :from AND ${isLinked}`, args },
     {
       sql: `UPDATE devices SET visit_count = visit_count
               + (SELECT b.visit_count FROM devices b WHERE b.id = :from)
@@ -146,7 +152,7 @@ const LIST_SIZE = 50
 /** Everything on the owner page. */
 export async function ownerOverview(device: Device) {
   const db = getDb()
-  const [browsers, games, blocked] = await Promise.all([
+  const [browsers, games, blocked, comments, isOn] = await Promise.all([
     db.execute({
       sql: `SELECT id, browser_label, linked_at, last_seen_at FROM devices WHERE linked_to = ?
             ORDER BY linked_at DESC, id DESC`,
@@ -162,6 +168,8 @@ export async function ownerOverview(device: Device) {
     db.execute(
       'SELECT id, moniker FROM devices WHERE blocked_at IS NOT NULL ORDER BY blocked_at DESC',
     ),
+    commentsForOwner(device.id),
+    areCommentsOn(),
   ])
   return {
     browsers: browsers.rows.map((row) => ({
@@ -182,6 +190,8 @@ export async function ownerOverview(device: Device) {
           : Number(row.device_id),
       isMakerBlocked: row.blocked_at !== null,
     })),
+    comments,
+    areCommentsOn: isOn,
     blocked: blocked.rows.map((row) => ({ id: Number(row.id), moniker: String(row.moniker) })),
   }
 }

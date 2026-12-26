@@ -4,10 +4,10 @@
 
 One site for Victor's side projects: an arcade (with Forge, a prompt-to-game
 builder), a Pomodoro log, Golf and Poker payout calculators, a betting odds converter, and an About
-page. No logins: every device gets a Bay Area neighborhood name and a visit count, and the arcade
-leaderboards reset every Sunday at midnight Pacific.
+page. No logins: every device gets a Bay Area neighborhood name, which is theirs once they finish
+something or come back. Games have likes and comments. The arcade leaderboards reset every Sunday at midnight Pacific.
 
-**Status:** built and running locally. Not deployed. See `docs/SHOWCASE.md` for a tour and the
+**Status:** live at <https://www.sweetvictoree.com>. See `docs/SHOWCASE.md` for a tour and the
 deployment checklist.
 
 ## Quick start
@@ -20,7 +20,10 @@ npm run dev
 ```
 
 Open <http://localhost:5173>. That one command runs the pages and the `api/` functions, and creates a
-local database in `.data/local.db`. No accounts or keys are needed.
+practice database in `.data/local.db`. No accounts or keys are needed.
+
+Commands ending in `:live` use the real site's data: `dev:live`, `db:migrate:live`, `names:release:live`
+(only counts, unless given `-- --apply`) and `owner:link:live` (makes one browser Alameda Landing).
 
 To switch on Forge, copy `.env.example` to `.env.local`, add an Anthropic or Gemini API key there, and
 restart. Without a key, Forge explains that it is off.
@@ -52,7 +55,7 @@ only, never from the shell. None are committed.
 
 | Name | What | If empty |
 | --- | --- | --- |
-| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Database | Local file |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | The live database. On this computer, used only by commands ending in `:live`. | Those commands stop |
 | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | Forge. One is enough. | Forge is off |
 | `FORGE_MODEL` | The model that writes games. The names are in `.env.example`. | `claude-sonnet-5-6`, or `gemini-helium` with only a Gemini key |
 | `AI_MONTHLY_CAP_USD` | Hard monthly AI limit | 10 |
