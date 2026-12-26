@@ -33,6 +33,11 @@ export async function odds({ device, origin, check, shoot }) {
     '40',
   ])
   await device.seesText('Risk $10.00 to win $40.00 profit, for a $50.00 total payout.')
+  check.equal(
+    'Odds: the address names the bet, so sharing the page shares the bet',
+    await device.waitFor(`location.pathname !== '/odds' && location.pathname`),
+    '/odds/bet/1-5/1000',
+  )
   await device.type('You win$', '100')
   check.equal('Odds: typing a win of $100 at +400 risks $25', (await values()).slice(5), [
     '25',
@@ -101,10 +106,19 @@ export async function sharedBet({ device, origin, check, shoot }) {
   )
   await shoot('odds-shared', '/odds/bet/10-37/1000')
   await device.type('US oddsLike +270 or -150', '+300')
+  await device.waitFor(`location.pathname !== '/odds/bet/10-37/1000'`)
   check.equal(
-    'Shared bet: changing it leaves the old link and keeps typing in the box',
+    'Shared bet: changing it changes the address and keeps typing in the box',
     await device.evaluate('[location.pathname, document.activeElement.value]'),
-    ['/odds', '+300'],
+    ['/odds/bet/1-4/1000', '+300'],
+  )
+  await device.open(`${origin}/odds/bet/nonsense/1`)
+  await device.seesText('That bet link is not complete. Ask for it again.')
+  await device.type('US oddsLike +270 or -150', '+200')
+  check.equal(
+    'Shared bet: typing over a broken link gives a good one',
+    await device.waitFor(`location.pathname.endsWith('/1000') && location.pathname`),
+    '/odds/bet/1-3/1000',
   )
 }
 
