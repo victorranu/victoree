@@ -376,3 +376,23 @@ The first deploy of DEC-042 to DEC-045 failed. `api/` had grown from 12 files to
 allows 12 functions, one per file. Eight arcade addresses now share `api/arcade/[action].ts`, with the code in
 `api/_lib/arcade/`. The addresses did not change. `tests/deploy-limits.test.ts` fails above 12.
 We are at 12, so the next new address has to join a shared file. **Rejected:** paying for Pro.
+
+### DEC-047 · 2026-12-26 · Makers can change their games
+
+Before this, every prompt made a new game, so fixing the controls of one meant starting over.
+
+- **Who:** the person who made it, checked on the server by `requireOwnGame()`. Linked browsers count as one
+  person. Someone who clears their browser loses this, because there are no logins.
+- **Drafts:** an AI change makes a private draft, one per game. More changes build on it. Everyone else plays
+  the old version until the maker uses the draft. Publishing names the draft that was tried, so one made in
+  another tab never goes out unseen.
+- **Never locked.** Each version has its own leaderboard instead: `forge:<id>`, then `forge:<id>@2` and so on.
+  A run counts for the version it was played on. Going back a version brings its scores back. The address,
+  likes and comments belong to the game. **Rejected:** a time limit on edits (stops fixes, protects little),
+  one leaderboard for all versions (swipe and tap scores are not comparable).
+- **10 AI changes a day**, apart from the 3 new games. A real one cost 4 cents and took 15 seconds with
+  `gemini-helium`. All of it counts toward the monthly cap.
+- **Rename** is free, keeps the scores and goes through the comment rules, because the AI does not see it.
+- **Delete** sets the status to `deleted`, which no button turns back. The rows stay in the database. A game
+  Victor hid is out of its maker's reach.
+- The planner now uses the controls people expect, such as swipes for Snake, and "swipe" is one of its verbs.

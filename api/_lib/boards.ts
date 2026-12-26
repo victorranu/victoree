@@ -5,7 +5,7 @@ import {
   type ScoreRules,
   type SubmittedResult,
 } from '../../shared/arcade.js'
-import { FORGE_GAME_ID_PREFIX } from '../../shared/forge.js'
+import { parseForgeBoardId } from '../../shared/forge.js'
 import { LIMITS } from './config.js'
 import { getDb } from './db.js'
 import { findForgeGame } from './forge-games.js'
@@ -29,14 +29,28 @@ export interface Standing {
   tiebreak: number | null
 }
 
-/** @throws HttpError 404 when there is no such game */
-export async function rulesFor(gameId: string): Promise<ScoreRules> {
-  if (Object.hasOwn(CORE_SCORE_RULES, gameId)) return CORE_SCORE_RULES[gameId]
-  if (gameId.startsWith(FORGE_GAME_ID_PREFIX)) {
-    const game = await findForgeGame(gameId.slice(FORGE_GAME_ID_PREFIX.length))
-    if (game) return forgeScoreRules(game.spec.direction)
-  }
-  throw new HttpError(404, 'no_game', 'There is no game by that name.')
+const noGame = () => new HttpError(404, 'no_game', 'There is no game by that name.')
+
+/**
+ * The score rules of one leaderboard. A made game has one for each version (DEC-047).
+ * @throws HttpError 404 when there is no such game or version
+ */
+export async function rulesFor(boardId: string): Promise<ScoreRules> {
+  if (Object.hasOwn(CORE_SCORE_RULES, boardId)) return CORE_SCORE_RULES[boardId]
+  const made = parseForgeBoardId(boardId)
+  const game = made && (await findForgeGame(made.publicId, made.version))
+  if (!game) throw noGame()
+  return forgeScoreRules(game.spec.direction)
+}
+
+/**
+ * For likes and comments, which belong to the game and not to one version of it.
+ * @throws HttpError 404 when there is no such game
+ */
+export async function requireGame(gameId: string): Promise<void> {
+  if (Object.hasOwn(CORE_SCORE_RULES, gameId)) return
+  const made = parseForgeBoardId(gameId)
+  if (made?.version !== 1 || !(await findForgeGame(made.publicId))) throw noGame()
 }
 
 const optionalNumber = (value: unknown) => (value === null ? null : Number(value))

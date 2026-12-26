@@ -1,4 +1,4 @@
-import { rulesFor } from '../boards.js'
+import { requireGame } from '../boards.js'
 import { LIMITS } from '../config.js'
 import { HttpError, json, readJson, requireString, route } from '../http.js'
 import { requireDevice } from '../identity.js'
@@ -13,7 +13,7 @@ export const POST = route(async (request) => {
   const gameId = requireString(body, 'gameId', 64)
   if (typeof body.isLiked !== 'boolean')
     throw new HttpError(400, 'bad_field', '"isLiked" must be true or false.')
-  await rulesFor(gameId)
+  await requireGame(gameId)
   const nowMs = Date.now()
   await useLimit(
     `like:${device.id}`,

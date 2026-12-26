@@ -1,21 +1,40 @@
-import type { ForgeEvent, ForgeGame, ForgeGameSummary } from '../../shared/forge'
+import type {
+  ForgeDraft,
+  ForgeEvent,
+  ForgeGame,
+  ForgeGameSummary,
+  MakerInfo,
+} from '../../shared/forge'
 import { ApiError, send, sendJson } from './client'
 
 export const getForge = (signal?: AbortSignal) =>
-  sendJson<{ recent: ForgeGameSummary[]; left: number; perDay: number }>('/api/forge', { signal })
+  sendJson<{ recent: ForgeGameSummary[]; mine: ForgeGameSummary[]; left: number; perDay: number }>(
+    '/api/forge',
+    { signal },
+  )
 
 export const getForgeGame = (publicId: string, signal?: AbortSignal) =>
-  sendJson<ForgeGame>(`/api/forge/${encodeURIComponent(publicId)}`, { signal })
+  sendJson<ForgeGame & { maker: MakerInfo | null }>(`/api/forge/${encodeURIComponent(publicId)}`, {
+    signal,
+  })
 
-/**
- * Builds a game and reports each step as it happens.
- * @returns the new game's public id
- */
-export async function buildGame(
-  prompt: string,
+export const getForgeDraft = (publicId: string, signal?: AbortSignal) =>
+  sendJson<ForgeDraft>(`/api/forge/${encodeURIComponent(publicId)}?draft=1`, { signal })
+
+export type MakerAction =
+  | { action: 'publish'; draftId: number }
+  | { action: 'goBack'; version: number }
+  | { action: 'rename'; title: string }
+  | { action: 'discard' | 'delete' }
+
+export const doAsMaker = (publicId: string, action: MakerAction) =>
+  sendJson<{ isDone: boolean }>(`/api/forge/${encodeURIComponent(publicId)}`, { body: action })
+
+/** Reads a build's progress to its end. Returns the game's public id. */
+async function followBuild(
+  response: Response,
   onEvent: (event: ForgeEvent) => void,
 ): Promise<string> {
-  const response = await send('/api/forge', { body: { prompt } })
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   for (;;) {
@@ -37,3 +56,18 @@ export async function buildGame(
     }
   }
 }
+
+/** Builds a new game and reports each step as it happens. Returns its public id. */
+export const buildGame = async (prompt: string, onEvent: (event: ForgeEvent) => void) =>
+  followBuild(await send('/api/forge', { body: { prompt } }), onEvent)
+
+/** Makes a private draft with one change, the same way. */
+export const editGame = async (
+  publicId: string,
+  change: string,
+  onEvent: (event: ForgeEvent) => void,
+) =>
+  followBuild(
+    await send(`/api/forge/${encodeURIComponent(publicId)}`, { body: { action: 'edit', change } }),
+    onEvent,
+  )

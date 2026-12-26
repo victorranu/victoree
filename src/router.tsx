@@ -8,6 +8,7 @@ const ArcadePage = lazy(() => import('./apps/arcade/ArcadePage'))
 const BoardsPage = lazy(() => import('./apps/arcade/BoardsPage'))
 const ForgePage = lazy(() => import('./apps/arcade/forge/ForgePage'))
 const ForgeGamePage = lazy(() => import('./apps/arcade/forge/ForgeGamePage'))
+const ForgeDraftPage = lazy(() => import('./apps/arcade/forge/ForgeDraftPage'))
 const GolfPage = lazy(() => import('./apps/golf/GolfPage'))
 const PokerPage = lazy(() => import('./apps/poker/PokerPage'))
 const FocusPage = lazy(() => import('./apps/focus/FocusPage'))
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
       // Heat Sink moved into the arcade, so it has one leaderboard (DEC-030).
       { path: '/arcade/forge/heat-sink', element: <Navigate to="/arcade/g/heat-sink" replace /> },
       { path: '/arcade/forge/:publicId', element: <ForgeGamePage /> },
+      { path: '/arcade/forge/:publicId/draft', element: <ForgeDraftPage /> },
       { path: '/arcade/forge/:publicId/score/:playId', element: <ForgeGamePage /> },
       { path: '/golf', element: <GolfPage /> },
       { path: '/poker', element: <PokerPage /> },

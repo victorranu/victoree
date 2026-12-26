@@ -20,8 +20,9 @@ const PATH = /^\/arcade\/(g|forge)\/([^/]+)(?:\/score\/(\d{1,15}))?\/?$/
 
 async function savedScore(gameId: string, playId: number): Promise<number | null> {
   const { rows } = await getDb().execute({
-    sql: 'SELECT score FROM scores WHERE play_id = ? AND game_id = ?',
-    args: [playId, gameId],
+    // A score from an older version of a made game is still a score in that game.
+    sql: "SELECT score FROM scores WHERE play_id = ? AND (game_id = ? OR game_id GLOB ? || '@*')",
+    args: [playId, gameId, gameId],
   })
   return rows.length === 0 ? null : Number(rows[0].score)
 }

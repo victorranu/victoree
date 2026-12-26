@@ -142,7 +142,7 @@ export async function setBlocked(deviceId: number, isBlocked: boolean, nowMs: nu
 
 export async function setGameHidden(publicId: string, isHidden: boolean): Promise<void> {
   await getDb().execute({
-    sql: 'UPDATE forge_games SET status = ? WHERE public_id = ?',
+    sql: "UPDATE forge_games SET status = ? WHERE public_id = ? AND status <> 'deleted'",
     args: [isHidden ? 'hidden' : 'ready', publicId],
   })
 }
@@ -162,7 +162,7 @@ export async function ownerOverview(device: Device) {
       sql: `SELECT g.public_id, json_extract(g.spec, '$.title') AS title, g.status, g.device_id,
               d.moniker, d.blocked_at
             FROM forge_games g LEFT JOIN devices d ON d.id = g.device_id
-            ORDER BY g.created_at DESC, g.id DESC LIMIT ?`,
+            WHERE g.status <> 'deleted' ORDER BY g.created_at DESC, g.id DESC LIMIT ?`,
       args: [LIST_SIZE],
     }),
     db.execute(

@@ -52,8 +52,20 @@ const PLAN = {
   design: 'A cell slides side to side. Tap to drop it. Whatever hangs over is cut off.',
 }
 
+/** The same game after "swipe down to drop": other words, and warmer colors so it can be seen. */
+function changed(model) {
+  const plan = { ...PLAN, verb: 'swipe', instructions: 'Swipe down to drop each battery cell.' }
+  if (model.includes('haiku'))
+    return { text: JSON.stringify({ isAllowed: true, reason: '', plan }), delayMs: 300 }
+  return {
+    text: '```js\n' + BUILT_GAME.replace('215 + i * 9', '10 + i * 9') + '\n```',
+    delayMs: 250,
+  }
+}
+
 export function answer(request) {
   const { model } = request
+  if (JSON.stringify(request.messages).includes('<change>')) return changed(model)
   if (model.includes('haiku'))
     return { text: JSON.stringify({ isAllowed: true, reason: '', plan: PLAN }), delayMs: 300 }
   return { text: '```js\n' + BUILT_GAME + '\n```', delayMs: 250 }

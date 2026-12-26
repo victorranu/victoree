@@ -8,7 +8,11 @@ import type { Device } from './identity.js'
 /** @throws HttpError 403 when Victor has blocked this person */
 export function refuseBlocked(device: Device): void {
   if (device.isBlocked)
-    throw new HttpError(403, 'blocked', 'This browser can no longer like, comment or report.')
+    throw new HttpError(
+      403,
+      'blocked',
+      'This browser can no longer like, comment, report or change games.',
+    )
 }
 
 export async function readSocial(gameId: string, deviceId: number | null) {

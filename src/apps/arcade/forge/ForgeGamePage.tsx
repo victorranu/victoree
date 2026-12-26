@@ -1,6 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { FORGE_GAME_ID_PREFIX, formatForgeScore, type ForgeGame } from '../../../../shared/forge'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import {
+  FORGE_GAME_ID_PREFIX,
+  formatForgeScore,
+  type ForgeGame,
+  type MakerInfo,
+} from '../../../../shared/forge'
 import { ApiError } from '../../../api/client'
 import { getForgeGame } from '../../../api/forge'
 import { ShareButton } from '../../../design/ShareButton'
@@ -13,17 +18,39 @@ import { CommentsSheet } from '../social/CommentsSheet'
 import { LikeButton } from '../social/LikeButton'
 import { useSocial } from '../social/useSocial'
 import { useRun } from '../useRun'
+import { MakerSheet } from './MakerSheet'
 import { SandboxFrame, type SandboxHandle } from './SandboxFrame'
+import { useEdit } from './useEdit'
 
-function Player({ game }: { game: ForgeGame }) {
+function Player({
+  game,
+  maker,
+  onChanged,
+}: {
+  game: ForgeGame
+  /** Null for everyone but the person who made it. */
+  maker: MakerInfo | null
+  onChanged: () => void
+}) {
+  const navigate = useNavigate()
   const gameId = FORGE_GAME_ID_PREFIX + game.publicId
   const path = `/arcade/forge/${game.publicId}`
   const sandbox = useRef<SandboxHandle>(null)
   const startedAtMs = useRef(0)
   const [problem, setProblem] = useState<string | null>(null)
-  const [openSheet, setOpenSheet] = useState<'none' | 'board' | 'comments'>('none')
-  const run = useRun(gameId)
+  const [openSheet, setOpenSheet] = useState<'none' | 'board' | 'comments' | 'maker'>('none')
+  const run = useRun(game.boardId)
   const { social, problem: socialProblem, toggleLike, reload } = useSocial(gameId, true)
+
+  const isMakerOpen = useRef(false)
+  useEffect(() => {
+    isMakerOpen.current = openSheet === 'maker'
+  })
+  const editing = useEdit(game.publicId, (isDone) => {
+    // Never pulls the maker out of a run. If they closed the sheet, the button says it is ready.
+    if (isDone && isMakerOpen.current) void navigate(`${path}/draft`)
+    else onChanged()
+  })
 
   const begin = () => {
     if (startedAtMs.current === 0) startedAtMs.current = Date.now()
@@ -50,7 +77,9 @@ function Player({ game }: { game: ForgeGame }) {
       {problem ? (
         <div className="space-y-4">
           <Notice tone="warn">
-            This one did not start. Try describing the idea in a simpler way.
+            {maker
+              ? 'This one did not start. Edit it and say what should be simpler.'
+              : 'This one did not start. Try another.'}
           </Notice>
           <Link
             to="/arcade/forge"
@@ -88,9 +117,32 @@ function Player({ game }: { game: ForgeGame }) {
           isIconOnly
         />
       </div>
+      {maker && (
+        <div className="-mt-1 pb-2 text-center">
+          <Button kind="plain" onClick={() => setOpenSheet('maker')}>
+            {editing.progress
+              ? 'Making your draft…'
+              : maker.hasDraft
+                ? 'Edit, your draft is ready'
+                : 'Edit your game'}
+          </Button>
+        </div>
+      )}
       <p aria-live="polite" className="min-h-6 text-center text-sm text-muted">
         {socialProblem}
       </p>
+      {openSheet === 'maker' && maker && (
+        <MakerSheet
+          game={game}
+          maker={maker}
+          editing={editing}
+          onChanged={() => {
+            setOpenSheet('none')
+            onChanged()
+          }}
+          onClose={() => setOpenSheet('none')}
+        />
+      )}
       {openSheet === 'comments' && (
         <CommentsSheet
           gameId={gameId}
@@ -101,12 +153,12 @@ function Player({ game }: { game: ForgeGame }) {
       )}
       {openSheet === 'board' && (
         <Sheet title={game.title} onClose={() => setOpenSheet('none')}>
-          <Leaderboard gameId={gameId} format={format} />
+          <Leaderboard gameId={game.boardId} format={format} />
         </Sheet>
       )}
       {run.state.status !== 'playing' && (
         <ResultSheet
-          gameId={gameId}
+          gameId={game.boardId}
           gameTitle={game.title}
           sharePath={path}
           run={run.state}
@@ -121,24 +173,39 @@ function Player({ game }: { game: ForgeGame }) {
 
 export default function ForgeGamePage() {
   const { publicId = '' } = useParams()
-  const [loaded, setLoaded] = useState<{ id: string; game?: ForgeGame; error?: string } | null>(
-    null,
+  const [loaded, setLoaded] = useState<{
+    id: string
+    game?: ForgeGame
+    maker?: MakerInfo | null
+    error?: string
+  } | null>(null)
+  const load = useCallback(
+    (signal?: AbortSignal) =>
+      getForgeGame(publicId, signal).then(
+        ({ maker, ...game }) => setLoaded({ id: publicId, game, maker }),
+        (error: unknown) => {
+          if (error instanceof ApiError) setLoaded({ id: publicId, error: error.message })
+        },
+      ),
+    [publicId],
   )
   useEffect(() => {
     const abort = new AbortController()
-    getForgeGame(publicId, abort.signal).then(
-      (game) => setLoaded({ id: publicId, game }),
-      (error: unknown) => {
-        if (error instanceof ApiError) setLoaded({ id: publicId, error: error.message })
-      },
-    )
+    void load(abort.signal)
     return () => abort.abort()
-  }, [publicId])
+  }, [load])
   const current = loaded?.id === publicId ? loaded : null
   return (
     <div className="mx-auto max-w-[632px] px-4 pb-8">
       <ArcadeNav />
-      {current?.game && <Player key={publicId} game={current.game} />}
+      {current?.game && (
+        <Player
+          key={current.game.boardId}
+          game={current.game}
+          maker={current.maker ?? null}
+          onChanged={() => void load()}
+        />
+      )}
       {current?.error && (
         <div className="pt-8">
           <Notice tone="warn">{current.error}</Notice>

@@ -824,3 +824,76 @@ export async function comments({ device, origin, check, shoot, makeOwnerCode }) 
   await device.tap('Comments', { isExact: false })
   await device.seesText('On for every game')
 }
+
+/** A maker changes a game: draft, try it, use it, rename, go back, delete. */
+export async function makerEdits({ device, origin, check, shoot }) {
+  const playToTheEnd = async () => {
+    await device.waitFor(`!!document.querySelector('iframe')`)
+    await sleep(700)
+    const middle = await device.evaluate(`window.__center(document.querySelector('iframe'))`)
+    for (let tap = 0; tap < 60 && !(await device.evaluate(RESULT)); tap += 1) {
+      await device.tapAt(middle)
+      await sleep(330)
+    }
+  }
+  await device.open(`${origin}/arcade/forge`)
+  await device.type('Your game idea', 'Stack battery cells as high as you can')
+  await device.tap('Build it')
+  await device.waitFor(`/^\\/arcade\\/forge\\/.+/.test(location.pathname)`, 20_000)
+  const path = await device.evaluate('location.pathname')
+  await device.seesText('Edit your game')
+  await shoot('maker-game', null, { stay: true })
+  await device.tap('Edit your game')
+  await device.type('What should change?', 'Swipe down to drop a cell instead of tapping')
+  await shoot('maker-edit', null, { stay: true })
+  await device.tap('Make a draft')
+  await device.seesText('lines so far')
+  await device.waitFor(`location.pathname.endsWith('/draft')`, 20_000)
+  await device.seesText('Swipe down to drop each battery cell.')
+  await playToTheEnd()
+  await device.seesText('Drafts do not save scores.')
+  await device.tap('Play again')
+  await sleep(300)
+  await shoot('maker-draft', null, { stay: true })
+  const asVisitor = await fetch(`${origin}/api${path.replace('/arcade', '')}`).then((r) => r.json())
+  check.equal(
+    'Edit: everyone else keeps the old version while there is a draft',
+    [asVisitor.version, asVisitor.spec.verb, asVisitor.maker],
+    [1, 'tap', null],
+  )
+  await device.tap('Change more')
+  await device.seesText('Change this draft')
+  await device.tap('Close')
+  await device.tap('Use this version')
+  await device.waitFor(`location.pathname === '${path}'`)
+  await device.seesText('Swipe down to drop each battery cell.')
+  await playToTheEnd()
+  await device.waitFor(SAVED)
+  check.pass('Edit: the new version is out, plays and saves to its own leaderboard')
+  await device.tap('Close')
+
+  await device.tap('Edit your game')
+  await device.type('Name', 'Tower of Cells')
+  await device.tap('Save')
+  await device.waitFor(`document.querySelector('h1')?.innerText === 'Tower of Cells'`)
+  check.pass('Edit: a new name shows right away')
+  await device.tap('Edit your game')
+  await shoot('maker-tools', null, { stay: true })
+  await device.tap('Go back a version')
+  await device.tap('Go back, with its scores?')
+  await device.seesText('Tap to drop each battery cell')
+  check.pass('Edit: going back brings the old version, with the new name')
+  await device.open(`${origin}/arcade/forge`)
+  await device.seesText('Your games')
+  await shoot('maker-list', null, { stay: true, scrollTo: 'Your games' })
+
+  await device.open(origin + path)
+  await device.tap('Edit your game')
+  await device.tap('Delete game')
+  await device.tap('Delete it for good?')
+  await device.waitFor(`location.pathname === '/arcade/forge'`)
+  await device.open(origin + path)
+  await device.seesText('it was taken down')
+  check.pass('Edit: a deleted game is gone')
+  device.problems.length = 0 // the page logs the 404 that was just asked for
+}

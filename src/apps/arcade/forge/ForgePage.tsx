@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { MAX_PROMPT_CHARS, type ForgeGameSummary, type ForgeStage } from '../../../../shared/forge'
+import { MAX_PROMPT_CHARS, type ForgeGameSummary } from '../../../../shared/forge'
 import { ApiError } from '../../../api/client'
 import { buildGame, getForge } from '../../../api/forge'
 import { useVisitor } from '../../../app/visitor-context'
-import { useNow } from '../../../design/useNow'
 import { Button, Icon, Notice } from '../../../design/ui'
 import { ArcadeNav } from '../ArcadeNav'
+import { BuildProgress } from './BuildProgress'
+import { advanceProgress, startProgress, type Progress } from './progress'
 
 const IDEAS = [
   'Vent heat from a battery pack before it boils over',
@@ -14,56 +15,18 @@ const IDEAS = [
   'Park a tiny EV on the charger before time runs out',
 ]
 
-interface Progress {
-  startedAtMs: number
-  stage: ForgeStage
-  title: string | null
-  lines: number
-}
-
-const STAGES: readonly ForgeStage[] = ['read', 'build', 'check']
-
-function stageLabel(stage: ForgeStage, progress: Progress): string {
-  if (stage === 'read') return progress.title ? `Planned “${progress.title}”` : 'Reading your idea'
-  if (stage === 'check') return 'Checking that it is safe to play'
-  return progress.lines > 0
-    ? `Writing the game, ${progress.lines} lines so far`
-    : 'Writing the game'
-}
-
-/** Real steps with real numbers, straight from the server. */
-function BuildProgress({ progress }: { progress: Progress }) {
-  const now = useNow(1000)
-  const current = STAGES.indexOf(progress.stage)
+function GameList({
+  title,
+  games,
+  isMine = false,
+}: {
+  title: string
+  games: ForgeGameSummary[]
+  isMine?: boolean
+}) {
   return (
-    <div className="animate-rise rounded-3xl bg-soft p-6" role="status">
-      <ol className="space-y-4">
-        {STAGES.map((stage, index) => (
-          <li
-            key={stage}
-            className={`flex items-center gap-3 ${index > current ? 'text-muted' : 'font-semibold'}`}
-          >
-            <span
-              className={`grid size-7 shrink-0 place-items-center rounded-full ${index < current ? 'bg-accent text-on-accent' : index === current ? 'animate-pulse border-2 border-accent' : 'border-2 border-line'}`}
-            >
-              {index < current && <Icon name="check" size={16} />}
-            </span>
-            {stageLabel(stage, progress)}
-          </li>
-        ))}
-      </ol>
-      <p aria-hidden className="mt-5 text-sm text-muted">
-        {Math.max(0, Math.round((now - progress.startedAtMs) / 1000))} seconds. Most games take
-        about a minute.
-      </p>
-    </div>
-  )
-}
-
-function GameList({ games }: { games: ForgeGameSummary[] }) {
-  return (
-    <section className="mt-12">
-      <h2 className="mb-1 text-xl font-bold tracking-tight">Play one people made</h2>
+    <section aria-label={title} className="mt-12">
+      <h2 className="mb-1 text-xl font-bold tracking-tight">{title}</h2>
       <ul>
         {games.map((game) => (
           <li key={game.publicId} className="border-b border-line">
@@ -72,7 +35,7 @@ function GameList({ games }: { games: ForgeGameSummary[] }) {
               className="flex min-h-14 items-center gap-3 hover:text-accent"
             >
               <span className="flex-1 font-semibold">{game.title}</span>
-              <span className="text-muted">{game.creator}</span>
+              {!isMine && <span className="text-muted">{game.creator}</span>}
               <Icon name="chevron" size={18} />
             </Link>
           </li>
@@ -104,20 +67,10 @@ export default function ForgePage() {
   const build = async (event: FormEvent) => {
     event.preventDefault()
     setProblem(null)
-    setProgress({ startedAtMs: Date.now(), stage: 'read', title: null, lines: 0 })
+    setProgress(startProgress())
     try {
       const publicId = await buildGame(prompt.trim(), (update) =>
-        setProgress((previous) => {
-          if (!previous) return previous
-          if (update.type === 'progress') return { ...previous, lines: update.lines }
-          if (update.type !== 'stage') return previous
-          return {
-            ...previous,
-            stage: update.stage,
-            title: update.title ?? previous.title,
-            lines: update.stage === 'build' ? 0 : previous.lines,
-          }
-        }),
+        setProgress((previous) => previous && advanceProgress(previous, update)),
       )
       void navigate(`/arcade/forge/${publicId}`)
     } catch (error) {
@@ -146,7 +99,7 @@ export default function ForgePage() {
         </div>
       )}
       {progress ? (
-        <BuildProgress progress={progress} />
+        <BuildProgress progress={progress} subject="idea" />
       ) : (
         <form onSubmit={build}>
           <label htmlFor="idea" className="sr-only">
@@ -196,7 +149,17 @@ export default function ForgePage() {
           <Notice tone="warn">{problem}</Notice>
         </div>
       )}
-      {info && !progress && <GameList games={info.recent} />}
+      {info && !progress && info.mine.length > 0 && (
+        <GameList title="Your games" games={info.mine} isMine />
+      )}
+      {info && !progress && (
+        <GameList
+          title="Play one people made"
+          games={info.recent.filter(
+            (game) => !info.mine.some((own) => own.publicId === game.publicId),
+          )}
+        />
+      )}
     </div>
   )
 }

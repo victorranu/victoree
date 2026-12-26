@@ -4,7 +4,7 @@
 
 - Sweet Victoree is live at <https://www.sweetvictoree.com>, on Vercel with a Turso database. Code is at
   `victorranu/victoree` on GitHub. www.victoreehq.com still serves the site too and should redirect.
-- Tour, test results and deployment checklist: `docs/SHOWCASE.md`. Decisions: `DECISIONS.md` to DEC-046.
+- Tour, test results and deployment checklist: `docs/SHOWCASE.md`. Decisions: `DECISIONS.md` to DEC-047.
 - Added 2026-12-25: hedging in Odds, and a share picture for every page, game, score and made game. Golf and
   poker results share as an image.
 - Removed 2026-12-24: scorecard scanning (DEC-037).
@@ -24,6 +24,15 @@ The 150 unused names were released on 2026-12-26, with Victor's OK. 6 were kept.
 
 The first deploy failed because Vercel's free plan allows 12 functions. We are at 12 now (DEC-046).
 
+## Built 2026-12-26, not live yet
+
+Makers can edit, rename and delete their games (DEC-047). Each step with Victor's OK:
+
+1. `npm run db:migrate:live`. It only adds, so the site that is live now keeps working.
+2. Push to `main`, which deploys.
+
+Apple Snake was already taken down on the live site, as Victor asked (status `deleted`).
+
 ## Not proven yet
 
 - **Real Claude calls.** Gemini has built real games with a real key (DEC-037). Claude has only been
@@ -32,6 +41,7 @@ The first deploy failed because Vercel's free plan allows 12 functions. We are a
 - **New share pictures in real chat apps.** WhatsApp shows the bet picture (seen on a phone 2026-12-25).
   The new ones, sharing results as an image, and iMessage have not been tried on a phone.
 
+- **Editing a game on a real phone**, with real swipes.
 - **The new parts on a real phone.** Checked in Chrome at phone size only.
 
 ## Not built
@@ -40,5 +50,5 @@ Automatic retry when a finished Forge game fails to start, and a script to promo
 
 ## Next step
 
-Link the first browser, as above. Then add `GEMINI_API_KEY` and `FORGE_MODEL=gemini-helium` in Vercel, redeploy, and make
+Put game editing live, then link the first browser, as above. Then add `GEMINI_API_KEY` and `FORGE_MODEL=gemini-helium` in Vercel, redeploy, and make
 one game on the live site.

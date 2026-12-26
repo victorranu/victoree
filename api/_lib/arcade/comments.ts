@@ -1,5 +1,5 @@
 import { cleanComment, commentProblem } from '../../../shared/comments.js'
-import { rulesFor } from '../boards.js'
+import { requireGame } from '../boards.js'
 import { addComment, areCommentsOn, readComments } from '../comments.js'
 import { LIMITS } from '../config.js'
 import { HttpError, json, readJson, requireString, route } from '../http.js'
@@ -22,7 +22,7 @@ export const GET = route(async (request) => {
   if (!/^\d{1,16}$/.test(before))
     throw new HttpError(400, 'bad_field', '"before" is not a valid position.')
   await refuseWhenOff()
-  await rulesFor(gameId)
+  await requireGame(gameId)
   const deviceId = (await findDevice(request))?.device.id ?? null
   return json(await readComments(gameId, deviceId, Number(before)))
 })
@@ -37,7 +37,7 @@ export const POST = route(async (request) => {
   const body = cleanComment(requireString(input, 'body', MAX_RAW_CHARS))
   const problem = commentProblem(body)
   if (problem) throw new HttpError(422, 'bad_comment', problem)
-  await rulesFor(gameId)
+  await requireGame(gameId)
   const nowMs = Date.now()
   const message = 'That is a lot of comments. Take a short break.'
   await useLimit(`comment-ip:${ipHash(request, nowMs)}`, LIMITS.commentsPerIp, nowMs, message)
