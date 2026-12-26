@@ -8,6 +8,11 @@ import {
   stakeToWin,
   toBet,
   type OddsField,
+  coverHedge,
+  evenHedge,
+  hedgePath,
+  hedgeResult,
+  toHedge,
 } from '../shared/odds.js'
 
 describe('odds (DEC-007)', () => {
@@ -128,4 +133,58 @@ describe('bet links', () => {
   ])('refuses %s with stake %s', (odds, stake) => expect(parseBetLink(odds, stake)).toBeNull())
 
   it('refuses a stake that is not whole cents', () => expect(toBet(1, 5, 10.5)).toBeNull())
+})
+
+describe('hedges', () => {
+  // $5 to win $180, the parlay this was built for.
+  const parlay = toBet(1, 37, 500)!
+  const us = (text: string) => parseOdds('american', text)!
+
+  it.each([
+    ['-110', 9690, 8310, 8309],
+    ['-150', 11100, 6900, 6900],
+    ['+130', 8043, 9957, 9956],
+  ])(
+    'against %s, a stake of %i cents makes the same either way',
+    (odds, stake, hitCents, missCents) => {
+      const hedge = evenHedge(parlay, us(odds))!
+      expect(hedge.other.stakeCents).toBe(stake)
+      expect(hedgeResult(hedge)).toEqual({ hitCents, missCents })
+    },
+  )
+
+  it('no other stake guarantees more', () => {
+    for (const odds of ['-110', '-10000', '+130', '+2500']) {
+      const best = evenHedge(parlay, us(odds))!
+      const worst = (stake: number) => {
+        const { hitCents, missCents } = hedgeResult(toHedge(parlay, us(odds), stake)!)
+        return Math.min(hitCents, missCents)
+      }
+      for (let stake = 1; stake <= 18500; stake += 1)
+        expect(worst(best.other.stakeCents)).toBeGreaterThanOrEqual(worst(stake))
+    }
+  })
+
+  it.each(['-110', '-150', '+130', '+19900', '-133'])(
+    'covering against %s wins the stake back with the smallest bet',
+    (odds) => {
+      const { other } = coverHedge(parlay, us(odds))!
+      expect(hedgeResult({ bet: parlay, other }).missCents).toBeGreaterThanOrEqual(0)
+      if (other.stakeCents > 1) {
+        const less = toHedge(parlay, us(odds), other.stakeCents - 1)!
+        expect(hedgeResult(less).missCents).toBeLessThanOrEqual(0)
+      }
+    },
+  )
+
+  it('says so when the other side costs too much', () => {
+    const favorite = toBet(9, 10, 1000)!
+    const { hitCents, missCents } = hedgeResult(evenHedge(favorite, us('-300'))!)
+    expect(Math.max(hitCents, missCents)).toBeLessThan(0)
+  })
+
+  it('gives up on amounts too big to work out, and puts both bets in the link', () => {
+    expect(evenHedge(toBet(1, 1000, 999_999_999)!, { num: 99_999, den: 100_000 })).toBeNull()
+    expect(hedgePath(evenHedge(parlay, us('-110'))!)).toBe('/odds/bet/1-37/500/hedge/11-21/9690')
+  })
 })

@@ -1,63 +1,50 @@
 import { formatCents } from '../../shared/money.js'
-import { betPath, formatOdds, payout, type Bet } from '../../shared/odds.js'
+import {
+  betPath,
+  formatOdds,
+  hedgePath,
+  hedgeResult,
+  payout,
+  type Bet,
+  type Hedge,
+} from '../../shared/odds.js'
+import type { Preview } from '../../shared/previews.js'
 import { betFromRequest } from '../_lib/bet-link.js'
-import { PICTURE } from '../_lib/bet-picture.js'
-import { HttpError, route } from '../_lib/http.js'
+import { route } from '../_lib/http.js'
+import { pageWithPreview } from '../_lib/page.js'
 
-const PAGE_TIMEOUT_MS = 5000
-const OLD_TAGS = /\s*<title>[^<]*<\/title>|\s*<meta\s+(?:name="description"|property="og:)[^>]*>/g
-
-/**
- * Preview tags for one bet. Every value is built from checked numbers, never from the address as
- * typed, so nothing here can carry someone else's HTML.
- */
-function previewTags(bet: Bet, origin: string): string {
+/** Built from checked numbers, never from the address as typed. */
+function betPreview(bet: Bet): Preview {
   const { american, percent } = formatOdds(bet.odds)
   const { profitCents, totalCents } = payout(bet.odds, bet.stakeCents)
-  const title = `${american} (${percent}% chance)`
-  const text = `Risk ${formatCents(bet.stakeCents)} to win ${formatCents(profitCents)}. Total payout ${formatCents(totalCents)}.`
-  const [, , , odds, stake] = betPath(bet).split('/')
-  const picture = `${origin}/api/odds/picture?odds=${odds}&amp;stake=${stake}`
-  return [
-    `<title>${title}</title>`,
-    `<meta name="description" content="${text}" />`,
-    `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="Sweet Victoree" />`,
-    `<meta property="og:title" content="${title}" />`,
-    `<meta property="og:description" content="${text}" />`,
-    `<meta property="og:url" content="${origin}${betPath(bet)}" />`,
-    `<meta property="og:image" content="${picture}" />`,
-    `<meta property="og:image:type" content="image/png" />`,
-    `<meta property="og:image:width" content="${PICTURE.width}" />`,
-    `<meta property="og:image:height" content="${PICTURE.height}" />`,
-    `<meta property="og:image:alt" content="${title}. ${text}" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
-  ].join('\n    ')
+  const path = betPath(bet)
+  const [, , , odds, stake] = path.split('/')
+  return {
+    path,
+    title: `${american} (${percent}% chance)`,
+    text: `Risk ${formatCents(bet.stakeCents)} to win ${formatCents(profitCents)}. Total payout ${formatCents(totalCents)}.`,
+    picture: `/api/odds/picture?odds=${odds}&stake=${stake}`,
+  }
 }
 
-/**
- * GET /odds/bet/<odds>/<stake>: the normal page, with this bet's preview tags in it. Chat apps read
- * the tags without running any code, so they have to be there before the page loads.
- */
-export const GET = route(async (request) => {
-  const { host, protocol } = new URL(request.url)
-  // Chat apps skip pictures that are not on https, whatever the function was told.
-  const origin = `${process.env.VERCEL ? 'https:' : protocol}//${host}`
-  const response = await fetch(`${origin}/index.html`, {
-    signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
-  })
-  const page = await response.text()
-  // A protected preview site answers with its own sign-in page here.
-  if (!response.ok || !page.includes('id="root"'))
-    throw new HttpError(502, 'no_page', 'The page could not be loaded. Please try again.')
+function hedgePreview(hedge: Hedge): Preview {
+  const { hitCents, missCents } = hedgeResult(hedge)
+  const signed = (cents: number) => formatCents(cents, { signed: true })
+  const describe = ({ odds, stakeCents }: Bet) =>
+    `${formatCents(stakeCents)} at ${formatOdds(odds).american}`
+  const path = hedgePath(hedge)
+  const [, , , odds, stake, , otherOdds, otherStake] = path.split('/')
+  return {
+    path,
+    title: `${signed(hitCents)} if it hits, ${signed(missCents)} if it misses`,
+    text: `Bet ${describe(hedge.bet)}, hedged with ${describe(hedge.other)}.`,
+    picture: `/api/odds/picture?odds=${odds}&stake=${stake}&otherOdds=${otherOdds}&otherStake=${otherStake}`,
+  }
+}
 
-  const bet = betFromRequest(request)
-  const html = bet
-    ? page
-        .replace(OLD_TAGS, '')
-        .replace('</head>', () => `  ${previewTags(bet, origin)}\n  </head>`)
-    : page
-  return new Response(html, {
-    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
-  })
+/** GET /odds/bet/<odds>/<stake>, with /hedge/<odds>/<stake> after it for a hedge. */
+export const GET = route(async (request) => {
+  const shared = betFromRequest(request)
+  const preview = shared && (shared.hedge ? hedgePreview(shared.hedge) : betPreview(shared.bet))
+  return pageWithPreview(request, preview)
 })

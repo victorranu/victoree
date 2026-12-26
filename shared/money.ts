@@ -53,3 +53,8 @@ export function roundPreservingTotal(numerators: readonly number[], denominator:
   for (const { index } of order.slice(0, leftover)) floors[index] += 1
   return floors
 }
+
+/** "10" or "18.52", the way a person would type it. */
+export function plainDollars(cents: number): string {
+  return (cents / 100).toFixed(2).replace(/\.00$/, '')
+}

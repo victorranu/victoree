@@ -115,3 +115,21 @@ export function rankValues(
           : -tiebreak,
   }
 }
+
+const CORE_SCORE_TEXT: Readonly<Record<string, (score: number) => string>> = {
+  'dendrite-dodge': (seconds) => `${seconds.toFixed(1)}s`,
+  'lithium-plating': (rows) => `${rows * 10} ions`,
+  'fast-charger': (cells) => `${cells} ${cells === 1 ? 'cell' : 'cells'}`,
+  'electrolyte-flow': (seconds) => `${seconds.toFixed(1)}s`,
+  'heat-sink': (seconds) => `${seconds.toFixed(1)}s`,
+}
+
+/**
+ * A score with its unit, for share pictures. The game definitions hold the same formats, but they
+ * are ported files the server cannot load; tests/previews.test.ts keeps the two the same.
+ * @throws when there is no such game
+ */
+export function coreScoreText(gameId: string, score: number): string {
+  if (!Object.hasOwn(CORE_SCORE_TEXT, gameId)) throw new Error(`No score text for "${gameId}"`)
+  return CORE_SCORE_TEXT[gameId](score)
+}

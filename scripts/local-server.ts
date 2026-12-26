@@ -83,17 +83,32 @@ async function sendResponse(response: Response, res: ServerResponse): Promise<vo
   res.end()
 }
 
-/** The shared bet rewrite in vercel.json: these pages come from a function, for their preview tags. */
-function betRewrite(url: string): string {
-  const match = /^\/odds\/bet\/([^/?]+)\/([^/?]+)\/?(?:\?.*)?$/.exec(url)
-  return match ? `/api/odds/bet?odds=${match[1]}&stake=${match[2]}` : url
+/** The rewrites in vercel.json that lead to a file or a function. The last one is for all the rest. */
+const REWRITES = vercelConfig.rewrites.slice(0, -1).map(({ source, destination }) => ({
+  // ":name" is one part of the path, and ":name(a|b)" is one of those words.
+  pattern: new RegExp(
+    `^${source.replace(/:(\w+)(?:\(([^)]+)\))?/g, (_, name, words) => `(?<${name}>${words ?? '[^/]+'})`)}/?$`,
+  ),
+  destination,
+}))
+
+function rewrite(url: string, isBuilt: boolean): string {
+  const { pathname } = new URL(url, 'http://localhost')
+  for (const { pattern, destination } of REWRITES) {
+    const parts = pattern.exec(pathname)
+    if (!parts) continue
+    // Only a build has the saved pages. Without one, every address opens the normal page.
+    if (!isBuilt && !destination.startsWith('/api/')) return url
+    return destination.replace(/:(\w+)/g, (_, name: string) => parts.groups![name])
+  }
+  return url
 }
 
 type Handler = (request: Request) => Promise<Response>
 
-function apiMiddleware(loader: ViteDevServer): Connect.NextHandleFunction {
+function apiMiddleware(loader: ViteDevServer, isBuilt: boolean): Connect.NextHandleFunction {
   return (req, res, next) => {
-    req.url = betRewrite(req.url ?? '/')
+    req.url = rewrite(req.url ?? '/', isBuilt)
     const { pathname } = new URL(req.url, 'http://localhost')
     if (!pathname.startsWith('/api/')) return next()
     const file = functionFile(pathname)
@@ -135,7 +150,7 @@ export function localServer(envFile = '.env.local'): Plugin {
     async configureServer(server) {
       await prepare()
       server.middlewares.use(headerMiddleware(false))
-      server.middlewares.use(apiMiddleware(server))
+      server.middlewares.use(apiMiddleware(server, false))
     },
     async configurePreviewServer(server) {
       await prepare()
@@ -148,7 +163,7 @@ export function localServer(envFile = '.env.local'): Plugin {
       })
       server.httpServer.on('close', () => void loader.close())
       server.middlewares.use(headerMiddleware(true))
-      server.middlewares.use(apiMiddleware(loader))
+      server.middlewares.use(apiMiddleware(loader, true))
     },
   }
 }

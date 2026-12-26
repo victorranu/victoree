@@ -3,9 +3,11 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { sleep } from './browser.mjs'
+import { PAGE_PREVIEWS } from '../../shared/previews.ts'
 import { NEIGHBORHOODS } from '../../shared/neighborhoods.ts'
 
 const PREVIEW_PICTURE = resolve(import.meta.dirname, '../../docs/screenshots/bet-preview.png')
+const GOLF_RESULTS_PICTURE = resolve(import.meta.dirname, '../../docs/screenshots/golf-results.png')
 const LITHIUM_PICTURE = resolve(import.meta.dirname, '../../docs/screenshots/lithium-phone.jpg')
 
 const range = (count) => Array.from({ length: count }, (_, index) => index)
@@ -16,12 +18,13 @@ const NETS = `Object.fromEntries([...document.querySelectorAll('[aria-label="Net
   const cents = Math.round(parseFloat(amount.replace(/[^0-9.]/g, '')) * 100)
   return [name, /^[-\u2212]/.test(amount) ? -cents : cents]
 }))`
+/** The seven boxes of the bet itself. The hedge below has its own. */
+const BET_BOXES = `[...document.querySelectorAll('main input')].slice(0, 7).map((input) => input.value)`
 const PAYMENTS = `[...document.querySelectorAll('[aria-label="Payments"] li')].map((row) => row.innerText.replace(/\\s+/g, ' ')).sort()`
 
 export async function odds({ device, origin, check, shoot }) {
   await device.open(`${origin}/odds`)
-  const values = () =>
-    device.evaluate(`[...document.querySelectorAll('main input')].map((input) => input.value)`)
+  const values = () => device.evaluate(BET_BOXES)
   const US = 'US oddsLike +270 or -150'
   check.equal('Odds: 20% converts exactly', await values(), [
     '+400',
@@ -50,6 +53,28 @@ export async function odds({ device, origin, check, shoot }) {
 
   await device.tap('Save bet')
   await device.seesText('$10.00 pays $37.00')
+  await device.type(US, '+3600')
+  await device.type('You risk$', '5')
+  await device.type('US odds on the other side', '-110')
+  const outcomes = () =>
+    device.evaluate(`[...document.querySelectorAll('main dd')].map((item) => item.innerText)`)
+  await device.seesText('You make at least $83.09, whoever wins.')
+  check.equal('Hedge: $5 to win $180 locks in the same either way', await outcomes(), [
+    '+$83.10',
+    '+$83.09',
+  ])
+  await shoot('odds-hedge', '/odds', { stay: true, scrollTo: 'How to hedge' })
+  await device.tap('Cover my bet')
+  check.equal('Hedge: covering the bet makes a miss cost nothing', await outcomes(), [
+    '+$174.50',
+    '$0.00',
+  ])
+  await device.type('Bet on the other side$', '50')
+  check.equal('Hedge: any other amount works too', await outcomes(), ['+$130.00', '+$40.45'])
+  await device.open(`${origin}/odds/bet/1-37/500/hedge/11-21/9690`)
+  check.equal('Hedge: a shared link opens the same hedge', await outcomes(), ['+$83.10', '+$83.09'])
+  await device.type(US, '+270')
+  await device.type('You risk$', '10')
   await device.open(`${origin}/odds`)
   check.equal('Odds: a typed bet is still there after a reload', (await values())[0], '+270')
   await device.tap('20%')
@@ -78,8 +103,7 @@ export async function sharedBet({ device, origin, check, shoot }) {
   writeFileSync(PREVIEW_PICTURE, bytes)
 
   await device.open(link)
-  const values = () =>
-    device.evaluate(`[...document.querySelectorAll('main input')].map((input) => input.value)`)
+  const values = () => device.evaluate(BET_BOXES)
   check.equal('Shared bet: the link opens the same bet', await values(), [
     '+270',
     '27.03',
@@ -106,6 +130,48 @@ export async function sharedBet({ device, origin, check, shoot }) {
     await device.evaluate('[location.pathname, document.activeElement.value]'),
     ['/odds', '+300'],
   )
+}
+
+/** What a chat app reads from an address: the title and the picture, with no code running. */
+async function preview(address) {
+  const page = await (await fetch(address)).text()
+  const tag = (name) => new RegExp(`property="og:${name}" content="([^"]*)"`).exec(page)?.[1]
+  const url = new URL(tag('image').replaceAll('&amp;', '&'))
+  const picture = await fetch(new URL(address).origin + url.pathname + url.search)
+  const bytes = Buffer.from(await picture.arrayBuffer())
+  const isPicture = picture.headers.get('content-type') === 'image/png'
+  return { title: tag('title'), size: isPicture ? bytes.readUInt32BE(16) : 0, name: url.pathname }
+}
+
+export async function previews({ origin, check }) {
+  const wrong = []
+  for (const { path, title, picture } of PAGE_PREVIEWS) {
+    const seen = await preview(origin + path)
+    if (seen.title !== title || seen.size !== 1200 || seen.name !== picture)
+      wrong.push({ path, ...seen })
+  }
+  check.equal(`Previews: all ${PAGE_PREVIEWS.length} pages have their own picture`, wrong, [])
+  const demo = await preview(`${origin}/arcade/forge/lemon-drop`)
+  check.equal(
+    'Previews: a made game has a card with its name',
+    [demo.title, demo.size],
+    ['Lemon Drop', 1200],
+  )
+}
+
+/** Taps Share on a phone and reports what was handed to the share sheet. */
+async function shareResults(device, picturePath) {
+  await device.evaluate(`(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async ({ text, files }) => {
+      const bytes = new Uint8Array(await files[0].arrayBuffer())
+      window.__shared = { text, type: files[0].type, data: btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')) }
+    } })
+  })()`)
+  await device.tap('Share the results')
+  const shared = await device.waitFor('window.__shared')
+  writeFileSync(picturePath, Buffer.from(shared.data, 'base64'))
+  return shared
 }
 
 async function addPlayers(device, names) {
@@ -175,6 +241,12 @@ export async function golfRound({ device, origin, check, shoot }) {
     'Dee pays Ben $12.50',
   ])
   await shoot('golf-payout', '/golf', { stay: true })
+  const shared = await shareResults(device, GOLF_RESULTS_PICTURE)
+  check.equal(
+    'Golf: sharing sends the results as a picture and as text',
+    [shared.type, shared.text.includes('Dee pays Ben $12.50')],
+    ['image/png', true],
+  )
   await device.open(`${origin}/golf`)
   await device.tap('Payout')
   check.equal('Golf: the round survives a reload', (await device.evaluate(PAYMENTS)).length, 2)
@@ -283,6 +355,17 @@ export async function dendriteDodge({ device, origin, check, shoot }) {
   await device.waitFor(SAVED)
   check.pass(`Arcade: Dendrite Dodge plays to the end and saves (${await device.evaluate(RESULT)})`)
   await shoot('arcade-result', '/arcade/g/dendrite-dodge', { stay: true })
+  await device.evaluate(
+    `Object.defineProperty(navigator, 'share', { value: async ({ url }) => { window.__url = url } })`,
+  )
+  const score = await device.evaluate(RESULT)
+  await device.tap('Challenge')
+  const seen = await preview(await device.waitFor('window.__url'))
+  check.equal(
+    'Arcade: a challenge link shows the score',
+    [seen.title, seen.size],
+    [`${score} in Dendrite Dodge. Beat that.`, 1200],
+  )
 }
 
 export async function fastCharger({ device, origin, check }) {
@@ -405,7 +488,8 @@ function pipeTaps() {
   return walk(2, 0, 3)
 }
 
-export async function electrolyteFlow({ device, origin, check }) {
+/** Solves one board. Returns its score, whether it was saved, and how many tiles were on the path. */
+async function solveIonFlow(device, origin) {
   let taps = null
   let at = null
   // Skips boards with no answer, and lucky ones: under a second is refused on purpose.
@@ -429,9 +513,17 @@ export async function electrolyteFlow({ device, origin, check }) {
   }
   await device.waitFor(`!!(${RESULT})`)
   const isSaved = await device.waitFor(SAVED, 4000).catch(() => false)
+  return { score: await device.evaluate(RESULT), isSaved, tiles: taps.length }
+}
+
+export async function electrolyteFlow({ device, origin, check }) {
+  let run = await solveIonFlow(device, origin)
+  // Some boards join up another way on the first tap. The server refuses those on purpose.
+  for (let tries = 0; tries < 3 && parseFloat(run.score) < 1; tries += 1)
+    run = await solveIonFlow(device, origin)
   check.equal(
-    `Arcade: Ion Flow is solved and saves (${await device.evaluate(RESULT)}, ${taps.length} tiles)`,
-    isSaved,
+    `Arcade: Ion Flow is solved and saves (${run.score}, ${run.tiles} tiles)`,
+    run.isSaved,
     true,
   )
 }

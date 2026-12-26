@@ -24,6 +24,8 @@ export interface Ticket {
   nonce: string
 }
 export interface SavedScore {
+  /** Names this run in a shared link. */
+  playId: number
   isWeekBest: boolean
   week: Standing
   allTime: Standing

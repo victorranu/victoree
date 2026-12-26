@@ -11,7 +11,38 @@
       "source": "/odds/bet/:odds/:stake",
       "destination": "/api/odds/bet?odds=:odds&stake=:stake"
     },
-    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+    {
+      "source": "/odds/bet/:odds/:stake/hedge/:otherOdds/:otherStake",
+      "destination": "/api/odds/bet?odds=:odds&stake=:stake&otherOdds=:otherOdds&otherStake=:otherStake"
+    },
+    {
+      "source": "/arcade/g/:slug/score/:play",
+      "destination": "/api/arcade/share?game=:slug&play=:play"
+    },
+    {
+      "source": "/arcade/forge/:id/score/:play",
+      "destination": "/api/arcade/share?made=:id&play=:play"
+    },
+    {
+      "source": "/arcade/forge/:id",
+      "destination": "/api/arcade/share?made=:id"
+    },
+    {
+      "source": "/arcade/g/:slug(dendrite-dodge|lithium-plating|fast-charger|electrolyte-flow|heat-sink)",
+      "destination": "/pages/:slug.html"
+    },
+    {
+      "source": "/arcade/forge",
+      "destination": "/pages/forge.html"
+    },
+    {
+      "source": "/:page(arcade|golf|poker|focus|odds|about)",
+      "destination": "/pages/:page.html"
+    },
+    {
+      "source": "/((?!api/|assets/|share/|pages/).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {

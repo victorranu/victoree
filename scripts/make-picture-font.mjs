@@ -1,5 +1,5 @@
-// Draws the letters used in shared bet pictures and writes them to api/_lib/bet-font.ts. Only needed
-// again when the picture's words change: `node scripts/make-bet-font.mjs`. Needs macOS and Chrome.
+// Draws the letters used in share pictures and writes them to api/_lib/picture-font.ts. Only needed
+// again to add a letter: `node scripts/make-picture-font.mjs`. Needs macOS and Chrome.
 // Mukta Mahee ships with macOS under the SIL Open Font License, which allows this use.
 import { rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -9,7 +9,9 @@ import { DESKTOP, launchChrome } from './showcase/browser.mjs'
 const ROOT = resolve(import.meta.dirname, '..')
 const PROFILE = resolve(ROOT, '.scratch/font-chrome')
 const SIZE = 150
-const CHARS = [...new Set('0123456789$.,%+−US oddsChanceYou riskYou winTotal payout')].sort()
+// Every plain letter, number and sign, because made games have names of their own.
+const ASCII = Array.from({ length: 95 }, (_, index) => String.fromCharCode(32 + index))
+const CHARS = [...ASCII, '−', '’', '…', '·']
 
 const chrome = await launchChrome(PROFILE)
 try {
@@ -41,8 +43,8 @@ try {
   const { alphas, glyphs, ...metrics } = drawn
   const packed = deflateSync(Buffer.from(alphas), { level: 9 }).toString('base64')
   writeFileSync(
-    resolve(ROOT, 'api/_lib/bet-font.ts'),
-    `// Made by scripts/make-bet-font.mjs. Do not edit by hand.
+    resolve(ROOT, 'api/_lib/picture-font.ts'),
+    `// Made by scripts/make-picture-font.mjs. Do not edit by hand.
 // Letter shapes from Mukta Mahee Bold, SIL Open Font License 1.1.
 
 export const FONT = ${JSON.stringify({ size: SIZE, ...metrics })}

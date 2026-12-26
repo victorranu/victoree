@@ -33,3 +33,22 @@ export function isBetList(value: unknown): value is Bet[] {
     value.every((bet: Bet | null) => bet?.odds && toBet(bet.odds.num, bet.odds.den, bet.stakeCents))
   )
 }
+
+export const HEDGE_KEY = 'vr.odds.hedge'
+
+/** What is typed in the hedge section. */
+export interface HedgeDraft {
+  oddsText: string
+  /** even: the same either way. cover: a miss costs nothing. own: ownText is the amount. */
+  plan: 'even' | 'cover' | 'own'
+  ownText: string
+}
+
+export function isHedgeDraft(value: unknown): value is HedgeDraft {
+  const draft = value as HedgeDraft | null
+  return (
+    typeof draft?.oddsText === 'string' &&
+    typeof draft.ownText === 'string' &&
+    ['even', 'cover', 'own'].includes(draft.plan)
+  )
+}

@@ -3,14 +3,15 @@
 // stand-in for Claude, so it costs nothing and touches no real data. Add names to run only some
 // parts: `npm run showcase -- golfRound poker`.
 import { createClient } from '@libsql/client'
-import { spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { answer } from './showcase/answers.mjs'
 import { DESKTOP, launchChrome, PHONE, sleep } from './showcase/browser.mjs'
 import * as flows from './showcase/flows.mjs'
+import { startSite } from './showcase/site.mjs'
 import { startFakeClaude } from './fake-claude.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
@@ -45,37 +46,6 @@ async function startCanary() {
   })
   await new Promise((done) => server.listen(0, '127.0.0.1', done))
   return { url: `http://127.0.0.1:${server.address().port}`, hits, close: () => server.close() }
-}
-
-async function startSite(claudeUrl) {
-  const envFile = `${WORK}/env`
-  writeFileSync(
-    envFile,
-    [
-      `TURSO_DATABASE_URL=file:${WORK}/showcase.db`,
-      `ANTHROPIC_BASE_URL=${claudeUrl}`,
-      'ANTHROPIC_API_KEY=not-a-real-key',
-      'IP_HASH_SALT=showcase',
-    ].join('\n'),
-  )
-  const site = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
-    cwd: ROOT,
-    env: { ...process.env, VR_ENV_FILE: envFile },
-    stdio: ['ignore', 'ignore', 'inherit'],
-    detached: true,
-  })
-  for (let tries = 0; tries < 150; tries += 1) {
-    if (site.exitCode !== null) throw new Error('The site did not start')
-    if (
-      await fetch(ORIGIN).then(
-        (r) => r.ok,
-        () => false,
-      )
-    )
-      return site
-    await sleep(100)
-  }
-  throw new Error('The site took too long to start')
 }
 
 async function addForgeGame(code) {
@@ -141,7 +111,10 @@ async function run() {
 
   const canary = await startCanary()
   const claude = await startFakeClaude(answer)
-  const [site, chrome] = await Promise.all([startSite(claude.url), launchChrome(`${WORK}/chrome`)])
+  const [site, chrome] = await Promise.all([
+    startSite({ work: WORK, port: PORT, claudeUrl: claude.url }),
+    launchChrome(`${WORK}/chrome`),
+  ])
   const runFlow = async ([name, flow]) => {
     const device = await chrome.newDevice(PHONE)
     try {

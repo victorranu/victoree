@@ -268,6 +268,7 @@ export default function PokerPage() {
             )}
             <Settlement
               title="Poker night"
+              accent="#9a2257"
               payments={result.payments}
               people={game.players.map((player) => ({
                 id: player.id,

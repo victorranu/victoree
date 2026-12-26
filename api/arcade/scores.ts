@@ -69,5 +69,5 @@ export const POST = route(async (request) => {
     readStanding(gameId, weekKey, device.id),
     readStanding(gameId, ALL_TIME, device.id),
   ])
-  return json({ isWeekBest, week, allTime })
+  return json({ playId, isWeekBest, week, allTime })
 })

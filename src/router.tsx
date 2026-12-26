@@ -22,21 +22,24 @@ export const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       { path: '/arcade', element: <ArcadePage /> },
       { path: '/arcade/g/:slug', element: <ArcadePage /> },
+      { path: '/arcade/g/:slug/score/:playId', element: <ArcadePage /> },
       { path: '/arcade/leaderboard', element: <BoardsPage /> },
       { path: '/arcade/forge', element: <ForgePage /> },
       // Heat Sink moved into the arcade, so it has one leaderboard (DEC-030).
       { path: '/arcade/forge/heat-sink', element: <Navigate to="/arcade/g/heat-sink" replace /> },
       { path: '/arcade/forge/:publicId', element: <ForgeGamePage /> },
+      { path: '/arcade/forge/:publicId/score/:playId', element: <ForgeGamePage /> },
       { path: '/golf', element: <GolfPage /> },
       { path: '/poker', element: <PokerPage /> },
       { path: '/focus', element: <FocusPage /> },
       {
-        // One page for both, so the box being typed in keeps its focus when the address changes.
+        // One page for all of these, so the box being typed in keeps its focus when the address changes.
         path: '/odds',
         element: <OddsPage />,
         children: [
           { index: true, element: null },
           { path: 'bet/:odds/:stake', element: null },
+          { path: 'bet/:odds/:stake/hedge/:otherOdds/:otherStake', element: null },
         ],
       },
       { path: '/about', element: <AboutPage /> },

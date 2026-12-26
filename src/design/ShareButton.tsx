@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { shareText } from './share'
+import { share, type Shared } from './share'
 import { Button, Icon } from './ui'
 
 const CONFIRM_MS = 1800
@@ -7,23 +7,21 @@ const CONFIRM_MS = 1800
 export function ShareButton({
   text,
   url,
+  drawPicture,
   label = 'Share',
   kind = 'quiet',
   className,
   isDisabled = false,
-}: {
-  /** Leave out to send only the link, so chat apps show its preview. */
-  text?: string
-  url?: string
+}: Shared & {
   label?: string
   kind?: 'primary' | 'quiet'
   className?: string
   isDisabled?: boolean
 }) {
   const [message, setMessage] = useState<string | null>(null)
-  const share = async () => {
+  const send = async () => {
     try {
-      if ((await shareText(text, url)) !== 'copied') return
+      if ((await share({ text, url, drawPicture })) !== 'copied') return
       setMessage('Copied')
     } catch {
       setMessage('Could not copy')
@@ -31,7 +29,7 @@ export function ShareButton({
     setTimeout(() => setMessage(null), CONFIRM_MS)
   }
   return (
-    <Button kind={kind} className={className} onClick={share} disabled={isDisabled}>
+    <Button kind={kind} className={className} onClick={send} disabled={isDisabled}>
       <Icon name={message === 'Copied' ? 'check' : 'share'} size={18} />
       <span aria-live="polite">{message ?? label}</span>
     </Button>

@@ -21,6 +21,7 @@ export function PayoutTab({ round }: { round: GolfRound }) {
   return (
     <Settlement
       title="Golf"
+      accent="#14733f"
       payments={result.payments}
       people={round.players.map((player) => ({
         id: player.id,

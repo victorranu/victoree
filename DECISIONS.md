@@ -204,7 +204,7 @@ can be saved there.
 up. `api/odds/bet.ts` serves the normal page with that bet's preview tags, and `api/odds/picture.ts`
 draws the picture. Links have no free text, so nobody can put their own words on this domain.
 **Rejected:** `@vercel/og`, a new dependency for one simple picture. Letters come from Mukta Mahee
-(SIL Open Font License), drawn once by `scripts/make-bet-font.mjs`.
+(SIL Open Font License), drawn once by `scripts/make-picture-font.mjs`.
 
 ### DEC-026 · 2026-12-23 · The YouTube video sits in its own page
 
@@ -293,3 +293,28 @@ the same idea with a real key: helium 25s and $0.05, hydrogen 24s and $0.05, neo
 Vercel type-checks `api/` with the nearest `tsconfig.json` and does not follow project references. Ours
 held only references, so every deploy logged errors such as "Cannot find name 'process'". They never
 stopped a deploy or changed the running code. The root file now names the Node types and ES2023.
+
+### DEC-039 · 2026-12-25 · Hedging lives under the bet in Odds
+
+Type the odds on the other side and see what you make either way. "Lock it in" is the stake that makes
+the same whoever wins, which is also the most that can be guaranteed; a test tries every other stake.
+"Cover my bet" is the smallest stake that wins the first one back. Any other amount can be typed. The
+math is in `shared/odds.ts`, in whole cents. The page says that a tie or a different point spread breaks
+it. A shared hedge holds both bets in its link, like a bet does (DEC-025).
+
+### DEC-040 · 2026-12-25 · Every shared link has its own picture
+
+- **Pages and games:** fixed pictures in `public/share`, designed in `scripts/share-art.mjs` and made by
+  `node scripts/make-share-pictures.mjs`, which plays each game to photograph it. Titles and text are in
+  `shared/previews.ts`. The build saves one copy of the page per address, so no function runs to open one.
+- **Scores:** `/arcade/g/<game>/score/<play>`. The server draws the score it saved, never one from the
+  link. A score that was not saved shares the plain game.
+- **Made games:** a card with the name and maker. The server does not run made code (DEC-017). This is
+  the only free text on a card; it is escaped in the tags, and letters it cannot draw are left out.
+- **Golf and poker results:** drawn on the phone and sent as an image with the text. They hold people's
+  names, so they are never uploaded or put in a link (CLAUDE.md rule 8). Computers still copy the text.
+- Score wording is repeated in `shared/arcade.ts`, because the ported game files cannot be loaded by the
+  server. A test keeps the two the same.
+
+**Adding a game** now also needs a line in `shared/previews.ts`, in the `vercel.json` game list, in
+`shared/arcade.ts` and in `make-share-pictures.mjs`. Tests fail until the first three match.

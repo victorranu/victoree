@@ -18,6 +18,7 @@ export function ResultSheet({
 }: {
   gameId: string
   gameTitle: string
+  /** The game's own page. A saved score is shared as an address under it. */
   sharePath: string
   run: Exclude<RunState, { status: 'playing' }>
   format: (score: number, tiebreak: number | null) => ScoreText
@@ -52,7 +53,8 @@ export function ResultSheet({
         <ShareButton
           label="Challenge"
           text={`I got ${text.score} in ${gameTitle}. Beat that.`}
-          url={window.location.origin + sharePath}
+          url={`${window.location.origin}${sharePath}${saved ? `/score/${saved.playId}` : ''}`}
+          isDisabled={run.status === 'saving'}
           className="px-3"
         />
       </div>

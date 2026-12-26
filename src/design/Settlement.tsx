@@ -1,5 +1,6 @@
 import { formatCents } from '../../shared/money'
 import type { Payment } from '../../shared/settle'
+import { drawResults } from './results-picture'
 import { ShareButton } from './ShareButton'
 
 export interface PersonNet {
@@ -27,10 +28,13 @@ function summaryText(
 /** Who pays whom, then where everyone ended up. Golf and Poker finish the same way. */
 export function Settlement({
   title,
+  accent,
   people,
   payments,
 }: {
   title: string
+  /** Color of the shared picture, always from the light theme. */
+  accent: string
   people: readonly PersonNet[]
   payments: readonly Payment[]
 }) {
@@ -64,6 +68,7 @@ export function Settlement({
         className="mt-4 min-h-12 w-full"
         label="Share the results"
         text={summaryText(title, people, payments)}
+        drawPicture={() => drawResults(title, accent, people, payments)}
       />
       <ul className="mt-8" aria-label="Net for each player">
         {ranked.map((person) => (

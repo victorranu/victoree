@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMatch, useNavigate } from 'react-router'
-import { formatCents, parseDollars } from '../../../shared/money'
+import { formatCents, parseDollars, plainDollars } from '../../../shared/money'
 import {
   betPath,
   formatOdds,
@@ -16,6 +16,8 @@ import { ShareButton } from '../../design/ShareButton'
 import { readStored, useStored, writeStored } from '../../design/storage'
 import { Button, Icon, Notice, PageTitle } from '../../design/ui'
 import { useUndo } from '../../design/useUndo'
+import { HedgeSection } from './HedgeSection'
+import { BOX, INPUT, MoneyField } from './MoneyField'
 import { BETS_KEY, DRAFT_KEY, isBetList, isDraft, MAX_SAVED, type Draft } from './saved-bets'
 import { SavedBets } from './SavedBets'
 
@@ -37,13 +39,6 @@ const OTHER_FIELDS: readonly Field[] = [
 const QUICK_CHANCES = ['10', '20', '25', '33.3', '50', '60', '75']
 const FIRST_DRAFT: Draft = { field: 'percent', text: '20', stakeText: '10' }
 
-const BOX =
-  'flex items-baseline rounded-2xl border-2 border-transparent bg-soft px-3 focus-within:border-accent sm:px-4'
-const INPUT = 'w-full min-w-0 bg-transparent font-bold tracking-tight focus:outline-none'
-
-/** "10" or "18.52", the way a person would type it. */
-const plainDollars = (cents: number) => (cents / 100).toFixed(2).replace(/\.00$/, '')
-
 const draftOf = (bet: Bet): Draft => ({
   field: 'american',
   text: formatOdds(bet.odds).american,
@@ -53,8 +48,13 @@ const draftOf = (bet: Bet): Draft => ({
 /** Every field is live. Type in any one and the rest follow. */
 export default function OddsPage() {
   const navigate = useNavigate()
-  const link = useMatch('/odds/bet/:odds/:stake')?.params
+  const betLink = useMatch('/odds/bet/:odds/:stake')?.params
+  const hedgeLink = useMatch('/odds/bet/:odds/:stake/hedge/:otherOdds/:otherStake')?.params
+  const link = hedgeLink ?? betLink
   const linked = link ? parseBetLink(link.odds ?? '', link.stake ?? '') : null
+  const linkedOther = hedgeLink
+    ? parseBetLink(hedgeLink.otherOdds ?? '', hedgeLink.otherStake ?? '')
+    : null
 
   const [draft, setDraft] = useState<Draft>(() =>
     linked ? draftOf(linked) : (readStored(DRAFT_KEY, isDraft) ?? FIRST_DRAFT),
@@ -79,12 +79,15 @@ export default function OddsPage() {
   const isWinRounded = isWinTyped && result !== null && result.profitCents !== wantedCents
   const isSaved = bet !== null && bets.some((saved) => betPath(saved) === betPath(bet))
 
+  /** After a change, the address of a shared bet no longer matches what is on the page. */
+  const leaveLink = () => {
+    if (link) navigate('/odds', { replace: true, state: { isSamePage: true } })
+  }
   const change = (next: Draft, nextExact: Bet['odds'] | null) => {
     setDraft(next)
     setExact(nextExact)
     writeStored(DRAFT_KEY, next)
-    // The address no longer matches what is on the page.
-    if (link) navigate('/odds', { replace: true, state: { isSamePage: true } })
+    leaveLink()
   }
   const save = () => bet && setBets((saved) => [bet, ...saved].slice(0, MAX_SAVED))
   const remove = (gone: Bet) => {
@@ -101,7 +104,7 @@ export default function OddsPage() {
   const renderField = (field: Field, size: string) => (
     <label key={field.id} className="block min-w-0">
       <span className="mb-1.5 block text-[15px] font-semibold">{field.label}</span>
-      <span className={`${BOX} py-3`}>
+      <span className={BOX}>
         <input
           inputMode={field.id === 'american' || field.id === 'fractional' ? 'text' : 'decimal'}
           autoComplete="off"
@@ -119,31 +122,10 @@ export default function OddsPage() {
     </label>
   )
 
-  const renderMoney = (
-    label: string,
-    value: string,
-    onType: (text: string) => void,
-    color = '',
-  ) => (
-    <label className="block min-w-0">
-      <span className="mb-1.5 block text-[15px] font-semibold">{label}</span>
-      <span className={`${BOX} py-3`}>
-        <span className="text-2xl font-bold text-muted sm:text-4xl">$</span>
-        <input
-          inputMode="decimal"
-          autoComplete="off"
-          value={value}
-          onChange={(event) => onType(event.target.value)}
-          className={`${INPUT} text-2xl sm:text-4xl ${color}`}
-        />
-      </span>
-    </label>
-  )
-
   return (
     <div className="mx-auto max-w-2xl px-4 pb-16 sm:px-6">
       <PageTitle title="Odds" />
-      {link && !linked && (
+      {link && (!linked || (hedgeLink && !linkedOther)) && (
         <div className="mb-6">
           <Notice tone="warn">That bet link is not complete. Ask for it again.</Notice>
         </div>
@@ -173,17 +155,19 @@ export default function OddsPage() {
 
       <section className="mt-10 border-t border-line pt-6" aria-label="Payout">
         <div className="grid grid-cols-2 gap-3">
-          {renderMoney(
-            'You risk',
-            isWinTyped ? (bet ? plainDollars(bet.stakeCents) : '') : draft.stakeText,
-            (stakeText) => change({ field: draft.field, text: draft.text, stakeText }, exact),
-          )}
-          {renderMoney(
-            'You win',
-            draft.winText ?? (result ? plainDollars(result.profitCents) : ''),
-            (winText) => change({ ...draft, winText }, exact),
-            'text-accent',
-          )}
+          <MoneyField
+            label="You risk"
+            value={isWinTyped ? (bet ? plainDollars(bet.stakeCents) : '') : draft.stakeText}
+            onType={(stakeText) =>
+              change({ field: draft.field, text: draft.text, stakeText }, exact)
+            }
+          />
+          <MoneyField
+            label="You win"
+            value={draft.winText ?? (result ? plainDollars(result.profitCents) : '')}
+            onType={(winText) => change({ ...draft, winText }, exact)}
+            className="text-accent"
+          />
         </div>
         <p aria-live="polite" className="mt-3 text-muted">
           {result && bet
@@ -205,6 +189,14 @@ export default function OddsPage() {
           </Button>
         </div>
       </section>
+
+      {bet && (
+        <HedgeSection
+          bet={bet}
+          linked={linked && linkedOther && { bet: linked, other: linkedOther }}
+          onChange={leaveLink}
+        />
+      )}
 
       {bets.length > 0 && <SavedBets bets={bets} onOpen={open} onRemove={remove} />}
       {toast}

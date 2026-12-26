@@ -152,3 +152,53 @@ export function parseBetLink(oddsPart: string, stakePart: string): Bet | null {
   if (!match || !/^\d{1,9}$/.test(stakePart)) return null
   return toBet(Number(match[1]), Number(match[2]), Number(stakePart))
 }
+
+/** A second bet on the opposite side, so exactly one of the two wins. */
+export interface Hedge {
+  bet: Bet
+  other: Bet
+}
+
+/** What is made in total, both bets counted, if the first bet wins and if it loses. */
+export function hedgeResult({ bet, other }: Hedge): { hitCents: number; missCents: number } {
+  return {
+    hitCents: payout(bet.odds, bet.stakeCents).profitCents - other.stakeCents,
+    missCents: payout(other.odds, other.stakeCents).profitCents - bet.stakeCents,
+  }
+}
+
+const worstCents = (hedge: Hedge) => {
+  const { hitCents, missCents } = hedgeResult(hedge)
+  return Math.min(hitCents, missCents)
+}
+
+/**
+ * The other bet that makes the same either way, which is also the most that can be guaranteed. The
+ * exact stake is rarely whole cents, so this picks the neighbor with the better worst case.
+ * Null when the amounts are too big to work out to the cent.
+ */
+export function evenHedge(bet: Bet, otherOdds: Probability): Hedge | null {
+  const scaled = payout(bet.odds, bet.stakeCents).totalCents * otherOdds.num
+  if (!Number.isSafeInteger(scaled)) return null
+  const below = Math.max(1, Math.floor(scaled / otherOdds.den))
+  const [low, high] = [below, below + 1].map((stakeCents) => toHedge(bet, otherOdds, stakeCents))
+  if (!low || !high) return low
+  return worstCents(high) > worstCents(low) ? high : low
+}
+
+/** The smallest other bet that wins back the first stake, so a miss costs nothing. */
+export function coverHedge(bet: Bet, otherOdds: Probability): Hedge | null {
+  const scaled = bet.stakeCents * otherOdds.num
+  if (!Number.isSafeInteger(scaled)) return null
+  return toHedge(bet, otherOdds, Math.ceil(scaled / (otherOdds.den - otherOdds.num)))
+}
+
+export function toHedge(bet: Bet, otherOdds: Probability, stakeCents: number): Hedge | null {
+  const other = toBet(otherOdds.num, otherOdds.den, stakeCents)
+  return other && { bet, other }
+}
+
+/** The link to a hedge: the bet's own link, then the other bet written the same way. */
+export function hedgePath({ bet, other }: Hedge): string {
+  return `${betPath(bet)}/hedge/${other.odds.num}-${other.odds.den}/${other.stakeCents}`
+}

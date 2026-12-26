@@ -41,6 +41,19 @@ describe('shared bet page', () => {
     },
   )
 
+  it('carries both bets of a hedge', async () => {
+    for (const path of [
+      '/odds/bet/1-37/500/hedge/11-21/9690',
+      '/api/odds/bet?odds=1-37&stake=500&otherOdds=11-21&otherStake=9690',
+    ]) {
+      const html = await (await open(path)).text()
+      expect(html).toContain('<title>+$83.10 if it hits, +$83.09 if it misses</title>')
+      expect(html).toContain('content="Bet $5.00 at +3600, hedged with $96.90 at −110."')
+      expect(html).toContain(`content="${SITE}/odds/bet/1-37/500/hedge/11-21/9690"`)
+      expect(html).toContain('stake=500&amp;otherOdds=11-21&amp;otherStake=9690"')
+    }
+  })
+
   it('leaves the page alone when the bet makes no sense, and never echoes the address', async () => {
     const html = await (await open('/odds/bet/"><script>alert(1)</script>/1000')).text()
     expect(html).toBe(INDEX)
@@ -53,7 +66,10 @@ describe('shared bet page', () => {
   })
 
   it('is reached before the rule that sends every address to the front page', () => {
-    expect(vercelConfig.rewrites[0].destination).toBe('/api/odds/bet?odds=:odds&stake=:stake')
+    const at = vercelConfig.rewrites.findIndex((rule) => rule.source === '/odds/bet/:odds/:stake')
+    expect(vercelConfig.rewrites[at].destination).toBe('/api/odds/bet?odds=:odds&stake=:stake')
+    expect(vercelConfig.rewrites.at(-1)!.destination).toBe('/index.html')
+    expect(at).toBeLessThan(vercelConfig.rewrites.length - 1)
   })
 })
 
@@ -64,6 +80,7 @@ describe('shared bet picture', () => {
     ['a long shot', 'odds=10-37&stake=1000'],
     ['a favorite', 'odds=999-1000&stake=1'],
     ['big money', 'odds=333-1000&stake=999999999'],
+    ['a hedge', 'odds=1-37&stake=500&otherOdds=11-21&otherStake=9690'],
     ['every digit', 'odds=12345-67890&stake=123456789'],
   ])('draws %s as a real PNG, small enough for WhatsApp', async (_, query) => {
     const response = await draw(query)
