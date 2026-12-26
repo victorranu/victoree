@@ -342,7 +342,7 @@ those browsers started a game.
   **Rejected:** a separate names table (two places to keep in step), rebuilding `devices` (risky, five tables
   point to it).
 - Numbers are now the lowest one free, because a count is wrong once names can be freed.
-- Names given before this count as earned until `npm run names:release:live -- --apply` is run.
+- Names given before this counted as earned until 2026-12-26, when 150 of 156 were released.
 - **Live data only by name:** `npm run dev`, `db:migrate`, `names:release` and `owner:link` use the practice
   database whatever `.env.local` says. Only commands ending in `:live` use the real one. A test checks this.
 

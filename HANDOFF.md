@@ -17,9 +17,10 @@
 Names that are earned, the owner profile, likes and comments (DEC-042 to DEC-046). Victor confirmed
 Proterra's OK in chat. The live database is updated and the site is deployed. Still to do:
 
-1. `npm run names:release:live` counted 150 of 156 old names to release. Add `-- --apply` only after Victor
-   says yes.
-2. Victor runs `npm run owner:link:live` once for each browser.
+- Victor runs `npm run owner:link:live` once for each browser, then tries a heart and a comment. Neither has
+  been tried on the live site.
+
+The 150 unused names were released on 2026-12-26, with Victor's OK. 6 were kept.
 
 The first deploy failed because Vercel's free plan allows 12 functions. We are at 12 now (DEC-046).
 
@@ -39,5 +40,5 @@ Automatic retry when a finished Forge game fails to start, and a script to promo
 
 ## Next step
 
-The two steps above. Then add `GEMINI_API_KEY` and `FORGE_MODEL=gemini-helium` in Vercel, redeploy, and make
+Link the first browser, as above. Then add `GEMINI_API_KEY` and `FORGE_MODEL=gemini-helium` in Vercel, redeploy, and make
 one game on the live site.
