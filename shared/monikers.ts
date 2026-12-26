@@ -13,7 +13,10 @@ export function pickNeighborhood(usedCounts: ReadonlyMap<string, number>, random
   return candidates[Math.floor(random * candidates.length)]
 }
 
-/** "Mission" for the first device, then "Mission 2", "Mission 3". */
-export function monikerFor(base: string, position: number): string {
-  return position <= 1 ? base : `${base} ${position}`
+/** "Mission", or "Mission 2", "Mission 3" and so on: the lowest number nobody has right now. */
+export function lowestFreeName(base: string, taken: ReadonlySet<string>): string {
+  if (!taken.has(base)) return base
+  let position = 2
+  while (taken.has(`${base} ${position}`)) position += 1
+  return `${base} ${position}`
 }

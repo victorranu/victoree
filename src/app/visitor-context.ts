@@ -8,6 +8,8 @@ export interface VisitorState {
   /** Known right away. The server's answer replaces this device's own math. */
   week: WeekInfo
   isOffline: boolean
+  /** Asks the server again, for example after something that makes the name theirs. */
+  refresh: () => void
 }
 
 export const VisitorContext = createContext<VisitorState | null>(null)

@@ -1,24 +1,34 @@
-import { createHash, randomBytes, randomInt } from 'node:crypto'
-import { LibsqlError } from '@libsql/client'
-import { monikerFor, pickNeighborhood } from '../../shared/monikers.js'
-import { weekAt } from '../../shared/week.js'
+import { createHash, randomBytes } from 'node:crypto'
+import type { Row } from '@libsql/client'
+import { pacificDayIndex, weekAt } from '../../shared/week.js'
 import { LIMITS } from './config.js'
 import { getDb } from './db.js'
 import { HttpError } from './http.js'
+import { giveName, type NameState } from './names.js'
 import { clearOldLimits, ipHash, useLimit } from './ratelimit.js'
 
 const COOKIE_NAME = 'vr_dt'
 const TOKEN_HEADER = 'x-vr-device'
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/
-const MAX_NAME_ATTEMPTS = 8
-const RANDOM_STEPS = 2 ** 32
+const COLUMNS = 'id, moniker, name_state, visit_count, created_at, last_seen_at'
 
 export interface Device {
   id: number
   moniker: string
+  nameState: NameState
   visitCount: number
+  createdAt: number
   lastSeenAt: number
 }
+
+const readDevice = (row: Row): Device => ({
+  id: Number(row.id),
+  moniker: String(row.moniker),
+  nameState: String(row.name_state) as NameState,
+  visitCount: Number(row.visit_count),
+  createdAt: Number(row.created_at),
+  lastSeenAt: Number(row.last_seen_at),
+})
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
 
@@ -35,42 +45,57 @@ function tokensFrom(request: Request): string[] {
   )
 }
 
-export async function findDevice(
-  request: Request,
-): Promise<{ device: Device; token: string } | null> {
+interface Found {
+  device: Device
+  token: string
+}
+
+/** Who is asking, without changing anything. They may be between names, so do not show this one. */
+export async function findDevice(request: Request): Promise<Found | null> {
   for (const token of tokensFrom(request)) {
     const { rows } = await getDb().execute({
-      sql: 'SELECT id, moniker, visit_count, last_seen_at FROM devices WHERE token_hash = ?',
+      sql: `SELECT ${COLUMNS} FROM devices WHERE token_hash = ?`,
       args: [hashToken(token)],
     })
-    if (rows.length === 0) continue
-    const [row] = rows
-    const device = {
-      id: Number(row.id),
-      moniker: String(row.moniker),
-      visitCount: Number(row.visit_count),
-      lastSeenAt: Number(row.last_seen_at),
-    }
-    return { device, token }
+    if (rows.length > 0) return { device: readDevice(rows[0]), token }
   }
   return null
 }
 
-/** @throws HttpError 401 when the device has not been given a name yet */
-export async function requireDevice(request: Request): Promise<Device> {
-  const found = await findDevice(request)
+/** Who is asking, with their name held for at least this much longer. Gives one back if it was freed. */
+async function holdDevice(request: Request, nowS: number, holdS: number): Promise<Found | null> {
+  for (const token of tokensFrom(request)) {
+    const hold = () =>
+      getDb().execute({
+        sql: `UPDATE devices SET held_until = MAX(held_until, ?) WHERE token_hash = ? RETURNING ${COLUMNS}`,
+        args: [nowS + holdS, hashToken(token)],
+      })
+    let { rows } = await hold()
+    if (rows.length === 0) continue
+    if (rows[0].name_state === 'free') {
+      await giveName(Number(rows[0].id), nowS, holdS)
+      rows = (await hold()).rows
+    }
+    return { device: readDevice(rows[0]), token }
+  }
+  return null
+}
+
+/**
+ * For anything a visitor does. Their name cannot be freed for the next holdS seconds.
+ * @throws HttpError 401 when the device has not been given a name yet
+ */
+export async function requireDevice(
+  request: Request,
+  holdS: number = LIMITS.nameHoldS,
+): Promise<Device> {
+  const found = await holdDevice(request, Math.floor(Date.now() / 1000), holdS)
   if (!found)
     throw new HttpError(401, 'no_device', 'Open the site first to get your neighborhood name.')
   return found.device
 }
 
-const isNameTaken = (error: unknown) =>
-  error instanceof LibsqlError && error.code.startsWith('SQLITE_CONSTRAINT')
-
-async function createDevice(
-  request: Request,
-  nowMs: number,
-): Promise<{ device: Device; token: string }> {
+async function createDevice(request: Request, nowMs: number): Promise<Found> {
   await useLimit(
     `newdev:${ipHash(request, nowMs)}`,
     LIMITS.newDevicesPerIp,
@@ -78,33 +103,20 @@ async function createDevice(
     'Too many new visitors from your network. Try again in an hour.',
   )
   await clearOldLimits(nowMs)
-  const db = getDb()
   const nowS = Math.floor(nowMs / 1000)
   const token = randomBytes(16).toString('base64url')
-  const { rows } = await db.execute(
-    'SELECT moniker_base, COUNT(*) AS n FROM devices GROUP BY moniker_base',
-  )
-  const used = new Map(rows.map((row) => [String(row.moniker_base), Number(row.n)]))
-  const base = pickNeighborhood(used, randomInt(RANDOM_STEPS - 1) / RANDOM_STEPS)
-
-  // Two people can arrive at once and pick the same name, so try the next number when it is taken.
-  for (let attempt = 1; attempt <= MAX_NAME_ATTEMPTS; attempt += 1) {
-    const moniker = monikerFor(base, (used.get(base) ?? 0) + attempt)
-    try {
-      const inserted = await db.execute({
-        sql: `INSERT INTO devices (token_hash, moniker, moniker_base, first_week_key, created_at, last_seen_at)
-              VALUES (?, ?, ?, ?, ?, ?)`,
-        args: [hashToken(token), moniker, base, weekAt(nowMs).weekKey, nowS, nowS],
-      })
-      return {
-        token,
-        device: { id: Number(inserted.lastInsertRowid), moniker, visitCount: 1, lastSeenAt: nowS },
-      }
-    } catch (error) {
-      if (!isNameTaken(error)) throw error
-    }
-  }
-  throw new Error(`Could not find a free name for ${base} after ${MAX_NAME_ATTEMPTS} tries`)
+  const inserted = await getDb().execute({
+    sql: `INSERT INTO devices (token_hash, moniker, moniker_base, name_state, first_week_key, created_at, last_seen_at)
+          VALUES (?, ?, '', 'free', ?, ?, ?) RETURNING id`,
+    args: [hashToken(token), `~${hashToken(token)}`, weekAt(nowMs).weekKey, nowS, nowS],
+  })
+  const id = Number(inserted.rows[0].id)
+  await giveName(id, nowS, LIMITS.nameHoldS)
+  const { rows } = await getDb().execute({
+    sql: `SELECT ${COLUMNS} FROM devices WHERE id = ?`,
+    args: [id],
+  })
+  return { token, device: readDevice(rows[0]) }
 }
 
 /** Recognizes or creates the device and counts the visit when enough time has passed. */
@@ -115,7 +127,7 @@ export async function recordVisit(
 ): Promise<{ device: Device; token: string; isNew: boolean; weekVisits: number }> {
   const db = getDb()
   const nowS = Math.floor(nowMs / 1000)
-  const found = await findDevice(request)
+  const found = await holdDevice(request, nowS, LIMITS.nameHoldS)
   const { device, token } = found ?? (await createDevice(request, nowMs))
   const isVisit = !found || device.lastSeenAt < nowS - LIMITS.visitGapS
   const { weekKey } = weekAt(nowMs)
@@ -127,11 +139,15 @@ export async function recordVisit(
     })
   }
   if (found) {
-    if (isVisit) device.visitCount += 1
-    await db.execute({
-      sql: 'UPDATE devices SET last_seen_at = ?, visit_count = visit_count + ? WHERE id = ?',
-      args: [nowS, isVisit ? 1 : 0, device.id],
+    // Coming back on another day makes the name theirs. Staying up past midnight does not.
+    const isReturn = isVisit && pacificDayIndex(nowMs) !== pacificDayIndex(device.createdAt * 1000)
+    const { rows } = await db.execute({
+      sql: `UPDATE devices SET last_seen_at = ?, visit_count = visit_count + ?,
+              name_state = CASE WHEN ? AND name_state = 'held' THEN 'returned' ELSE name_state END
+            WHERE id = ? RETURNING ${COLUMNS}`,
+      args: [nowS, isVisit ? 1 : 0, isReturn ? 1 : 0, device.id],
     })
+    Object.assign(device, readDevice(rows[0]))
   }
   const { rows } = await db.execute({
     sql: 'SELECT COUNT(*) AS n FROM visits WHERE week_key = ? AND device_id = ?',

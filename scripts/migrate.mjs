@@ -1,7 +1,13 @@
-import { mkdirSync } from 'node:fs'
+// Updates the practice database. Only `npm run db:migrate:live` touches the real one.
 import { migrate } from '../db/migrate.mjs'
+import { databaseTarget } from '../db/target.mjs'
 
-if (!process.env.TURSO_DATABASE_URL) mkdirSync('.data', { recursive: true })
-const url = process.env.TURSO_DATABASE_URL || 'file:.data/local.db'
-const applied = await migrate(url, process.env.TURSO_AUTH_TOKEN || undefined)
-console.log(applied.length > 0 ? `Applied: ${applied.join(', ')}` : 'Database is up to date.')
+const isLive = process.argv.includes('--live')
+const { url, authToken } = databaseTarget({ isLive })
+const applied = await migrate(url, authToken)
+const which = isLive ? 'LIVE' : 'Practice'
+console.log(
+  applied.length > 0
+    ? `${which} database updated: ${applied.join(', ')}`
+    : `${which} database is up to date.`,
+)

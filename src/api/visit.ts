@@ -3,6 +3,8 @@ import { sendJson, storeToken } from './client'
 
 export interface Visit {
   moniker: string
+  /** False while the name is only on hold for this visit. */
+  isNameKept: boolean
   visitCount: number
   weekVisits: number
   isNew: boolean

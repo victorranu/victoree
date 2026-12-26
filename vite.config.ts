@@ -17,5 +17,10 @@ export default defineConfig({
   envPrefix: 'VITE_',
   server: { host: 'localhost', port: 5173 },
   preview: { host: 'localhost', port: 4173 },
-  test: { environment: 'node', include: ['tests/**/*.test.{ts,tsx}'] },
+  test: {
+    // Each test file makes its own database. One that forgets gets an error, never the live data.
+    env: { TURSO_DATABASE_URL: '', TURSO_AUTH_TOKEN: '' },
+    environment: 'node',
+    include: ['tests/**/*.test.{ts,tsx}'],
+  },
 })

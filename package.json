@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:live": "VR_LIVE_DATABASE=1 vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint . && prettier --check .",
@@ -15,7 +16,10 @@
     "test": "vitest run",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check": "npm run lint && npm run build && npm run check:secrets && npm run test",
-    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:migrate:live": "node scripts/migrate.mjs --live",
+    "names:release": "node scripts/release-names.mjs",
+    "names:release:live": "node scripts/release-names.mjs --live",
     "showcase": "node scripts/showcase.mjs"
   },
   "dependencies": {

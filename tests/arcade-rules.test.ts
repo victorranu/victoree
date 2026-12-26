@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CORE_SCORE_RULES, rankValues, rejectReason } from '../shared/arcade.js'
 import { codeProblems, formatForgeScore, parseForgeSpec } from '../shared/forge.js'
-import { monikerFor, pickNeighborhood } from '../shared/monikers.js'
+import { lowestFreeName, pickNeighborhood } from '../shared/monikers.js'
 import { NEIGHBORHOODS, OWNER_NEIGHBORHOOD } from '../shared/neighborhoods.js'
 import { GAMES } from '../src/apps/arcade/games/registry'
 
@@ -77,8 +77,15 @@ describe('neighborhood names', () => {
     const used = new Map(NEIGHBORHOODS.map((name) => [name as string, 1]))
     used.delete('Niles')
     expect(pickNeighborhood(used, 0.99)).toBe('Niles')
-    expect(monikerFor('Niles', 1)).toBe('Niles')
-    expect(monikerFor('Niles', 3)).toBe('Niles 3')
+  })
+})
+
+describe('numbered names', () => {
+  it('use the lowest number nobody has, even when a lower one was freed', () => {
+    expect(lowestFreeName('Niles', new Set())).toBe('Niles')
+    expect(lowestFreeName('Niles', new Set(['Niles', 'Niles 2']))).toBe('Niles 3')
+    expect(lowestFreeName('Niles', new Set(['Niles', 'Niles 3']))).toBe('Niles 2')
+    expect(lowestFreeName('Niles', new Set(['Niles 2']))).toBe('Niles')
   })
 })
 

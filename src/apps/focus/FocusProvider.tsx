@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../api/client'
-import { getSessions, saveSessions } from '../../api/focus'
+import { getSessions, holdNameForTimer, saveSessions } from '../../api/focus'
 import { useVisitor } from '../../app/visitor-context'
 import { useStored } from '../../design/storage'
 import { useNow } from '../../design/useNow'
@@ -159,6 +159,15 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     }, SYNC_DELAY_MS)
     return () => clearTimeout(timer)
   }, [canSync, dirty, retry])
+
+  // On start, on resume, and when the page opens again with a timer running.
+  useEffect(() => {
+    if (!canSync || !running || running.pausedAtMs !== null) return
+    holdNameForTimer(remainingS(running, Date.now())).catch((error: unknown) => {
+      if (!(error instanceof ApiError)) throw error
+      console.warn('The name was not held for the timer', error.message)
+    })
+  }, [canSync, running])
 
   // undefined = nothing asked yet, null = the server has nothing older
   const isLoading = useRef(false)

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Segmented, Sheet } from '../design/ui'
 import { useTheme, type ThemeChoice } from './theme'
 import { useVisitor } from './visitor-context'
@@ -10,13 +11,15 @@ const THEMES: readonly { value: ThemeChoice; label: string }[] = [
 
 /** Who you are here, and how it looks. */
 export function YouSheet({ onClose }: { onClose: () => void }) {
-  const { visit } = useVisitor()
+  const { visit, refresh } = useVisitor()
   const [theme, setTheme] = useTheme()
+  // They may have earned the name since the page opened.
+  useEffect(refresh, [refresh])
   return (
     <Sheet title={visit ? `You are ${visit.moniker}` : 'You are offline'} onClose={onClose}>
       <p className="text-muted">
         {visit
-          ? `That is this device’s name, and how you appear on the leaderboards. No sign-up. Visit ${visit.visitCount}, ${visit.weekVisits} this week.`
+          ? `${visit.isNameKept ? 'That is this device’s name, and how you appear on the leaderboards. No sign-up.' : 'That is your name for now. Finish a game or a Focus session, make a game, or come back another day, and it is yours.'} Visit ${visit.visitCount}, ${visit.weekVisits} this week.`
           : 'Your name will show up here when you are back online. Golf, Poker and Focus still work.'}
       </p>
       <h3 className="mt-6 mb-2 text-sm font-semibold">Appearance</h3>

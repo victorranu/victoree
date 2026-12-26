@@ -2,6 +2,12 @@
 export const LIMITS = {
   /** A visit is a request after this much inactivity (DEC-002). */
   visitGapS: 30 * 60,
+  /** A new name is held this long after the last thing its visitor did (DEC-042). */
+  nameHoldS: 30 * 60,
+  /** The longest a running Focus timer may hold a name. */
+  focusHoldMaxS: 4 * 3600,
+  /** A name kept only by coming back is freed after this long without a visit. */
+  returnedNameKeptS: 90 * 24 * 3600,
   cookieMaxAgeS: 400 * 24 * 3600,
   newDevicesPerIp: { max: 30, windowS: 3600 },
   playsPerDevice: { max: 120, windowS: 600 },

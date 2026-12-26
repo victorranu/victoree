@@ -12,6 +12,7 @@ import { askGemini, askGeminiForJson } from './gemini.js'
 import { getDb } from './db.js'
 import { EXAMPLE_CODE, EXAMPLE_SPEC } from './forge-example.js'
 import { HttpError } from './http.js'
+import { earnName } from './names.js'
 
 const SPEC_SYSTEM = `You plan tiny arcade games for Sweet Victoree, a public site. A visitor gives you one idea.
 
@@ -198,18 +199,24 @@ export async function buildForgeGame(
   }
 
   const publicId = randomBytes(5).toString('hex')
-  await getDb().execute({
-    sql: `INSERT INTO forge_games (public_id, device_id, prompt, spec, code, status, model, created_at)
+  await getDb().batch(
+    [
+      {
+        sql: `INSERT INTO forge_games (public_id, device_id, prompt, spec, code, status, model, created_at)
           VALUES (?, ?, ?, ?, ?, 'ready', ?, ?)`,
-    args: [
-      publicId,
-      deviceId,
-      prompt,
-      JSON.stringify(spec),
-      code,
-      model,
-      Math.floor(Date.now() / 1000),
+        args: [
+          publicId,
+          deviceId,
+          prompt,
+          JSON.stringify(spec),
+          code,
+          model,
+          Math.floor(Date.now() / 1000),
+        ],
+      },
+      earnName(deviceId),
     ],
-  })
+    'write',
+  )
   return publicId
 }

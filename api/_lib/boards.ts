@@ -10,6 +10,7 @@ import { LIMITS } from './config.js'
 import { getDb } from './db.js'
 import { findForgeGame } from './forge-games.js'
 import { HttpError } from './http.js'
+import { earnName } from './names.js'
 
 export const ALL_TIME = 0
 
@@ -137,6 +138,7 @@ export async function saveRun(
       },
       upsertBest(run.weekKey),
       upsertBest(ALL_TIME),
+      earnName(run.deviceId),
     ],
     'write',
   )

@@ -2,6 +2,7 @@ import { LIMITS } from '../_lib/config.js'
 import { getDb } from '../_lib/db.js'
 import { HttpError, json, readJson, requireNumber, requireString, route } from '../_lib/http.js'
 import { requireDevice } from '../_lib/identity.js'
+import { earnName } from '../_lib/names.js'
 import { useLimit } from '../_lib/ratelimit.js'
 
 const KINDS = new Set(['focus', 'short', 'long'])
@@ -88,16 +89,20 @@ export const POST = route(async (request) => {
     'Saving too often. Try again soon.',
   )
   const rows = sessions.map((raw) => readSession(raw, nowMs))
+  const hasFocus = rows.some(([, kind]) => kind === 'focus') // a break alone does not earn a name
   await getDb().batch(
-    rows.map((values) => ({
-      sql: `INSERT INTO focus_sessions (device_id, client_id, kind, planned_s, actual_s, started_at_ms,
+    [
+      ...rows.map((values) => ({
+        sql: `INSERT INTO focus_sessions (device_id, client_id, kind, planned_s, actual_s, started_at_ms,
                                         ended_at_ms, note, updated_at_ms)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (device_id, client_id) DO UPDATE SET
               note = excluded.note, updated_at_ms = excluded.updated_at_ms
             WHERE excluded.updated_at_ms > focus_sessions.updated_at_ms`,
-      args: [device.id, ...values],
-    })),
+        args: [device.id, ...values],
+      })),
+      ...(hasFocus ? [earnName(device.id)] : []),
+    ],
     'write',
   )
   return json({ saved: rows.length })

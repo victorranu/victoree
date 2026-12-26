@@ -22,8 +22,13 @@ export async function migrate(url, authToken) {
       .filter((name) => name.endsWith('.sql') && !applied.has(name))
       .sort()
     for (const name of pending) {
-      await db.executeMultiple(readFileSync(new URL(name, MIGRATIONS_DIR), 'utf8'))
-      await db.execute({ sql: 'INSERT INTO schema_migrations (name) VALUES (?)', args: [name] })
+      // All or nothing, with its own record, so a migration cannot be left half done and run twice.
+      await db.executeMultiple(
+        `BEGIN IMMEDIATE;
+         ${readFileSync(new URL(name, MIGRATIONS_DIR), 'utf8')}
+         INSERT INTO schema_migrations (name) VALUES ('${name}');
+         COMMIT;`,
+      )
     }
     return pending
   } finally {

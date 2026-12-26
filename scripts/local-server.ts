@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { parseEnv } from 'node:util'
 import { createServer, type Connect, type Plugin, type ViteDevServer } from 'vite'
 import { migrate } from '../db/migrate.mjs'
+import { databaseTarget } from '../db/target.mjs'
 import vercelConfig from '../vercel.json' with { type: 'json' }
 
 /**
@@ -14,8 +15,6 @@ import vercelConfig from '../vercel.json' with { type: 'json' }
 
 const ROOT = resolve(import.meta.dirname, '..')
 const SERVER_ENV_KEYS = [
-  'TURSO_DATABASE_URL',
-  'TURSO_AUTH_TOKEN',
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_BASE_URL',
   'GEMINI_API_KEY',
@@ -38,10 +37,17 @@ function loadServerEnv(envFile: string): void {
     if (values[key]) process.env[key] = values[key]
     else delete process.env[key]
   }
-  if (!process.env.TURSO_DATABASE_URL) {
-    mkdirSync(resolve(ROOT, '.data'), { recursive: true })
-    process.env.TURSO_DATABASE_URL = `file:${resolve(ROOT, '.data/local.db')}`
-  }
+}
+
+/** The practice database, unless started with `npm run dev:live` (DEC-042). */
+async function openDatabase(envFile: string): Promise<void> {
+  const isLive = process.env.VR_LIVE_DATABASE === '1'
+  const { url, authToken } = databaseTarget({ isLive, envFile })
+  process.env.TURSO_DATABASE_URL = url
+  process.env.TURSO_AUTH_TOKEN = authToken ?? ''
+  if (isLive) console.warn('\n  Using the LIVE database. What you do here is real.\n')
+  // The live database is only changed on purpose, with `npm run db:migrate:live`.
+  else await migrate(url)
 }
 
 /** Maps a request path to its function file, including [id] routes, the way Vercel does. */
@@ -143,7 +149,7 @@ function headerMiddleware(isMainPolicyOn: boolean): Connect.NextHandleFunction {
 export function localServer(envFile = '.env.local'): Plugin {
   const prepare = async () => {
     loadServerEnv(envFile)
-    await migrate(process.env.TURSO_DATABASE_URL!, process.env.TURSO_AUTH_TOKEN)
+    await openDatabase(envFile)
   }
   return {
     name: 'local-server',
