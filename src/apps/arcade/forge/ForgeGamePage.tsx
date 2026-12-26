@@ -8,6 +8,8 @@ import { Button, Notice, Sheet } from '../../../design/ui'
 import { ArcadeNav } from '../ArcadeNav'
 import { Leaderboard } from '../score/Leaderboard'
 import { ResultSheet } from '../score/ResultSheet'
+import { LikeButton } from '../social/LikeButton'
+import { useSocial } from '../social/useSocial'
 import { useRun } from '../useRun'
 import { SandboxFrame, type SandboxHandle } from './SandboxFrame'
 
@@ -19,6 +21,7 @@ function Player({ game }: { game: ForgeGame }) {
   const [problem, setProblem] = useState<string | null>(null)
   const [isBoardOpen, setIsBoardOpen] = useState(false)
   const run = useRun(gameId)
+  const { social, problem: socialProblem, toggleLike } = useSocial(gameId, true)
 
   const begin = () => {
     if (startedAtMs.current === 0) startedAtMs.current = Date.now()
@@ -71,6 +74,7 @@ function Player({ game }: { game: ForgeGame }) {
         </div>
       )}
       <div className="flex justify-center gap-2 py-4">
+        <LikeButton social={social} onToggle={() => void toggleLike()} />
         <Button kind="quiet" onClick={() => setIsBoardOpen(true)}>
           Leaderboard
         </Button>
@@ -79,6 +83,9 @@ function Player({ game }: { game: ForgeGame }) {
           url={window.location.origin + path}
         />
       </div>
+      <p aria-live="polite" className="min-h-6 text-center text-sm text-muted">
+        {socialProblem}
+      </p>
       {isBoardOpen && (
         <Sheet title={game.title} onClose={() => setIsBoardOpen(false)}>
           <Leaderboard gameId={gameId} format={format} />

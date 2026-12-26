@@ -5,6 +5,8 @@ import { formatScore, formatTiebreak, instructionsFor } from '../format'
 import type { GameDefinition, GameResult } from '../games/types'
 import { Leaderboard } from '../score/Leaderboard'
 import { ResultSheet } from '../score/ResultSheet'
+import { LikeButton } from '../social/LikeButton'
+import { useSocial } from '../social/useSocial'
 import { useRun } from '../useRun'
 import { GameFrame } from './GameFrame'
 
@@ -43,6 +45,7 @@ export function GameCard({ definition }: { definition: GameDefinition }) {
   const [isTouch] = useState(() => matchMedia('(pointer: coarse)').matches)
   const run = useRun(definition.id)
   const { begin } = run
+  const { social, problem, toggleLike } = useSocial(definition.id, isVisible)
   const isPaused = !isVisible || openSheet !== 'none'
 
   useEffect(() => {
@@ -102,25 +105,31 @@ export function GameCard({ definition }: { definition: GameDefinition }) {
         </div>
       </div>
       <div className="flex h-18 w-full max-w-[600px] items-center justify-center gap-2">
+        <LikeButton social={social} onToggle={() => void toggleLike()} />
         <Button kind="quiet" className="px-4" onClick={() => setOpenSheet('board')}>
           Leaderboard
-        </Button>
-        <Button
-          kind="quiet"
-          className="px-4 whitespace-nowrap"
-          onClick={() => setOpenSheet('about')}
-        >
-          Science
         </Button>
         <ShareButton
           text={`Try ${definition.title}. It takes a minute.`}
           url={`${window.location.origin}/arcade/g/${definition.id}`}
-          className="px-4"
+          className="px-3.5"
+          isIconOnly
         />
       </div>
-      <p className="h-6 text-sm text-muted">
-        Made by {definition.creatorHandle}
-        <span aria-hidden> · Scroll for the next one</span>
+      <p aria-live="polite" className="h-6 text-sm whitespace-nowrap text-muted">
+        {problem ?? (
+          <>
+            Made by {definition.creatorHandle} ·{' '}
+            {/* Taller than it looks, so a thumb can hit it. */}
+            <button
+              type="button"
+              className="-my-3 py-3 font-semibold text-ink underline underline-offset-2"
+              onClick={() => setOpenSheet('about')}
+            >
+              Science
+            </button>
+          </>
+        )}
       </p>
 
       {openSheet === 'about' && (

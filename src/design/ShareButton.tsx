@@ -12,11 +12,14 @@ export function ShareButton({
   kind = 'quiet',
   className,
   isDisabled = false,
+  isIconOnly = false,
 }: Shared & {
   label?: string
   kind?: 'primary' | 'quiet'
   className?: string
   isDisabled?: boolean
+  /** For tight rows. The label is still read aloud, and "Copied" still shows. */
+  isIconOnly?: boolean
 }) {
   const [message, setMessage] = useState<string | null>(null)
   const send = async () => {
@@ -31,7 +34,9 @@ export function ShareButton({
   return (
     <Button kind={kind} className={className} onClick={send} disabled={isDisabled}>
       <Icon name={message === 'Copied' ? 'check' : 'share'} size={18} />
-      <span aria-live="polite">{message ?? label}</span>
+      <span aria-live="polite" className={isIconOnly && !message ? 'sr-only' : ''}>
+        {message ?? label}
+      </span>
     </Button>
   )
 }

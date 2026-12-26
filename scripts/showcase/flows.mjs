@@ -699,3 +699,35 @@ export async function owner({ device, origin, check, shoot, makeOwnerCode }) {
   await device.seesText('(this one)')
   await shoot('owner', '/owner')
 }
+
+/** Hearts on an arcade game and a made game. */
+export async function likes({ device, origin, check, shoot }) {
+  const heart = `document.querySelector('button[aria-label^="Like, "]')`
+  const state = () =>
+    device.evaluate(`[${heart}.getAttribute('aria-label'), ${heart}.getAttribute('aria-pressed')]`)
+  for (const path of ['/arcade/g/heat-sink', '/arcade/forge/lemon-drop']) {
+    await device.open(origin + path)
+    await device.waitFor(`${heart} && !${heart}.disabled`)
+    await device.tap('Like, 0 likes')
+    await device.waitFor(`${heart}.getAttribute('aria-pressed') === 'true'`)
+    await sleep(300)
+    await device.open(origin + path)
+    await device.waitFor(`${heart} && !${heart}.disabled`)
+    check.equal(`Likes: a heart on ${path} is still there after a reload`, await state(), [
+      'Like, 1 like',
+      'true',
+    ])
+    if (path.includes('heat-sink')) await shoot('arcade-liked', null, { stay: true })
+    else await shoot('made-game-liked', null, { stay: true })
+    await device.tap('Like, 1 like')
+    await device.waitFor(`${heart}.getAttribute('aria-pressed') === 'false'`)
+    check.equal(`Likes: a second tap on ${path} takes it back`, await state(), [
+      'Like, 0 likes',
+      'false',
+    ])
+  }
+  await device.open(`${origin}/arcade/g/heat-sink`)
+  await device.tap('Science')
+  await device.seesText('Scored by')
+  check.pass('Arcade: Science still opens')
+}

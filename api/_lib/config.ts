@@ -12,6 +12,7 @@ export const LIMITS = {
   newDevicesPerIp: { max: 30, windowS: 3600 },
   playsPerDevice: { max: 120, windowS: 600 },
   scoresPerDevice: { max: 30, windowS: 600 },
+  likesPerDevice: { max: 60, windowS: 600 },
   forgePerDevice: { max: 3, windowS: 24 * 3600 },
   forgePerIp: { max: 10, windowS: 24 * 3600 },
   focusWritesPerDevice: { max: 300, windowS: 600 },

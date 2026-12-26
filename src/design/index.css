@@ -20,6 +20,7 @@
   --focus: #c23a1c;
   --odds: #8a5200;
   --about: #6440c4;
+  --like: #d12c4f;
   --shadow: 0 1px 2px rgb(17 17 20 / 0.05), 0 12px 32px rgb(17 17 20 / 0.08);
   --accent: var(--ink);
   --on-accent: #ffffff;
@@ -44,6 +45,7 @@
   --focus: #ff927a;
   --odds: #f2bd55;
   --about: #bda6ff;
+  --like: #ff6b8a;
   --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
   --on-accent: #0e0e11;
 }

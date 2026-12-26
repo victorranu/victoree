@@ -58,6 +58,12 @@ function moveEverything(from: number, to: number): InStatement[] {
       args,
     },
     { sql: `DELETE FROM focus_sessions WHERE device_id = :from AND ${isLinked}`, args },
+    // One like per person, so a game both liked keeps one.
+    {
+      sql: `UPDATE OR IGNORE likes SET device_id = :to WHERE device_id = :from AND ${isLinked}`,
+      args,
+    },
+    { sql: `DELETE FROM likes WHERE device_id = :from AND ${isLinked}`, args },
     {
       sql: `UPDATE devices SET visit_count = visit_count
               + (SELECT b.visit_count FROM devices b WHERE b.id = :from)
