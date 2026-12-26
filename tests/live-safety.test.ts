@@ -56,7 +56,7 @@ describe('releasing wasted names', () => {
       people.map((name, i) => ({
         sql: `INSERT INTO devices (id, token_hash, moniker, moniker_base, visit_count, first_week_key, created_at, last_seen_at)
               VALUES (?, ?, ?, ?, ?, 202652, 1000, 1000)`,
-        args: [i + 1, name, name, name, name === 'returner' ? 2 : 1],
+        args: [i + 101, name, name, name, name === 'returner' ? 2 : 1],
       })),
       'write',
     )
@@ -65,11 +65,11 @@ describe('releasing wasted names', () => {
        VALUES (${device}, 'c', '${kind}', 1, 1, 1, 1, 1)`
     await db.batch(
       [
-        `INSERT INTO plays (id, device_id, game_id, nonce_hash, started_at_ms) VALUES (1, 3, 'g', 'a', 1), (2, 4, 'g', 'b', 1)`,
-        `INSERT INTO scores (play_id, device_id, game_id, week_key, score, rank_value, duration_ms, created_at) VALUES (2, 4, 'g', 1, 1, 1, 1, 1)`,
-        focus(5, 'focus'),
-        focus(6, 'short'),
-        `INSERT INTO forge_games (public_id, device_id, prompt, spec, code, status, created_at) VALUES ('x', 7, '', '', '', 'ready', 1)`,
+        `INSERT INTO plays (id, device_id, game_id, nonce_hash, started_at_ms) VALUES (1, 103, 'g', 'a', 1), (2, 104, 'g', 'b', 1)`,
+        `INSERT INTO scores (play_id, device_id, game_id, week_key, score, rank_value, duration_ms, created_at) VALUES (2, 104, 'g', 1, 1, 1, 1, 1)`,
+        focus(105, 'focus'),
+        focus(106, 'short'),
+        `INSERT INTO forge_games (public_id, device_id, prompt, spec, code, status, created_at) VALUES ('x', 107, '', '', '', 'ready', 1)`,
       ],
       'write',
     )

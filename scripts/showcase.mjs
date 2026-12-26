@@ -68,6 +68,16 @@ async function addForgeGame(code) {
   return 'hostile-game'
 }
 
+/** Runs the real command against this run's own database, and returns the link's secret part. */
+function makeOwnerCode() {
+  const { stdout } = spawnSync('node', ['scripts/owner-link.mjs'], {
+    cwd: ROOT,
+    env: { ...process.env, VR_ENV_FILE: `${WORK}/env` },
+    encoding: 'utf8',
+  })
+  return /\/owner\/link#(\S+)/.exec(stdout)[1]
+}
+
 /** Pictures in both themes at both sizes, checking each time that nothing spills off the side. */
 function photographer(device, size) {
   return async (name, path, { stay = false, scrollTo = null, isOnePicture = false } = {}) => {
@@ -124,6 +134,7 @@ async function run() {
         check,
         canary,
         addForgeGame,
+        makeOwnerCode,
         shoot: photographer(device, PHONE),
       })
       const problems = device.problems.filter(

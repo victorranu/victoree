@@ -15,6 +15,7 @@ export const LIMITS = {
   forgePerDevice: { max: 3, windowS: 24 * 3600 },
   forgePerIp: { max: 10, windowS: 24 * 3600 },
   focusWritesPerDevice: { max: 300, windowS: 600 },
+  ownerLinkTriesPerIp: { max: 10, windowS: 3600 },
   boardSize: 10,
   focusPageSize: 30,
   focusBatchSize: 50,

@@ -673,3 +673,29 @@ export async function welcome({ device, origin, check, shoot }) {
   await device.open(`${origin}/about`)
   await shoot('about', '/about')
 }
+
+/** Linking a browser with the real command's link, then the page only that browser can see. */
+export async function owner({ device, origin, check, shoot, makeOwnerCode }) {
+  const link = `${origin}/owner/link#${makeOwnerCode()}`
+  // What a chat app does with the link: opens it, more than once, without pressing anything.
+  for (let i = 0; i < 2; i += 1) await fetch(link).then((r) => r.text())
+  await device.open(`${origin}/owner`)
+  await device.seesText('Nothing here')
+  check.pass('Owner: a visitor finds nothing at the owner page')
+  await device.open(link)
+  await device.seesText('goes back in the pot')
+  await shoot('owner-link', null, { stay: true })
+  await device.tap('Make this browser Alameda Landing')
+  await device.waitFor(`location.pathname === '/owner'`)
+  await device.seesText('(this one)')
+  check.equal(
+    'Owner: a preview does not use up the link, and the button makes this Alameda Landing',
+    await device.evaluate(`document.querySelector('header button').innerText.split('\\n').at(-1)`),
+    'Alameda Landing',
+  )
+  await device.open(link)
+  await device.seesText('This browser is linked.')
+  await device.open(`${origin}/owner`)
+  await device.seesText('(this one)')
+  await shoot('owner', '/owner')
+}

@@ -10,25 +10,46 @@ import { clearOldLimits, ipHash, useLimit } from './ratelimit.js'
 const COOKIE_NAME = 'vr_dt'
 const TOKEN_HEADER = 'x-vr-device'
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/
-const COLUMNS = 'id, moniker, name_state, visit_count, created_at, last_seen_at'
+const COLUMNS =
+  'id, moniker, name_state, visit_count, created_at, last_seen_at, blocked_at, linked_to'
 
-export interface Device {
+/** The person on the leaderboards. For Victor's linked browsers that is one shared row (DEC-043). */
+export interface Person {
   id: number
   moniker: string
   nameState: NameState
   visitCount: number
   createdAt: number
   lastSeenAt: number
+  /** May not like, comment or report. */
+  isBlocked: boolean
 }
 
-const readDevice = (row: Row): Device => ({
+export interface Device extends Person {
+  /** This browser's own row, which is the person's row unless it is linked. */
+  browserId: number
+  isOwner: boolean
+}
+
+const readPerson = (row: Row): Person => ({
   id: Number(row.id),
   moniker: String(row.moniker),
   nameState: String(row.name_state) as NameState,
   visitCount: Number(row.visit_count),
   createdAt: Number(row.created_at),
   lastSeenAt: Number(row.last_seen_at),
+  isBlocked: row.blocked_at !== null,
 })
+
+async function readDevice(row: Row): Promise<Device> {
+  const browserId = Number(row.id)
+  if (row.linked_to === null) return { ...readPerson(row), browserId, isOwner: false }
+  const { rows } = await getDb().execute({
+    sql: `SELECT ${COLUMNS} FROM devices WHERE id = ?`,
+    args: [row.linked_to],
+  })
+  return { ...readPerson(rows[0]), browserId, isOwner: true }
+}
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
 
@@ -57,7 +78,7 @@ export async function findDevice(request: Request): Promise<Found | null> {
       sql: `SELECT ${COLUMNS} FROM devices WHERE token_hash = ?`,
       args: [hashToken(token)],
     })
-    if (rows.length > 0) return { device: readDevice(rows[0]), token }
+    if (rows.length > 0) return { device: await readDevice(rows[0]), token }
   }
   return null
 }
@@ -72,11 +93,11 @@ async function holdDevice(request: Request, nowS: number, holdS: number): Promis
       })
     let { rows } = await hold()
     if (rows.length === 0) continue
-    if (rows[0].name_state === 'free') {
+    if (rows[0].name_state === 'free' && rows[0].linked_to === null) {
       await giveName(Number(rows[0].id), nowS, holdS)
       rows = (await hold()).rows
     }
-    return { device: readDevice(rows[0]), token }
+    return { device: await readDevice(rows[0]), token }
   }
   return null
 }
@@ -116,7 +137,7 @@ async function createDevice(request: Request, nowMs: number): Promise<Found> {
     sql: `SELECT ${COLUMNS} FROM devices WHERE id = ?`,
     args: [id],
   })
-  return { token, device: readDevice(rows[0]) }
+  return { token, device: await readDevice(rows[0]) }
 }
 
 /** Recognizes or creates the device and counts the visit when enough time has passed. */
@@ -147,7 +168,12 @@ export async function recordVisit(
             WHERE id = ? RETURNING ${COLUMNS}`,
       args: [nowS, isVisit ? 1 : 0, isReturn ? 1 : 0, device.id],
     })
-    Object.assign(device, readDevice(rows[0]))
+    Object.assign(device, readPerson(rows[0]))
+    if (device.isOwner)
+      await db.execute({
+        sql: 'UPDATE devices SET last_seen_at = ? WHERE id = ?',
+        args: [nowS, device.browserId],
+      })
   }
   const { rows } = await db.execute({
     sql: 'SELECT COUNT(*) AS n FROM visits WHERE week_key = ? AND device_id = ?',

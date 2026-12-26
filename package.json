@@ -20,6 +20,8 @@
     "db:migrate:live": "node scripts/migrate.mjs --live",
     "names:release": "node scripts/release-names.mjs",
     "names:release:live": "node scripts/release-names.mjs --live",
+    "owner:link": "node scripts/owner-link.mjs",
+    "owner:link:live": "node scripts/owner-link.mjs --live",
     "showcase": "node scripts/showcase.mjs"
   },
   "dependencies": {

@@ -12,6 +12,8 @@ const GolfPage = lazy(() => import('./apps/golf/GolfPage'))
 const PokerPage = lazy(() => import('./apps/poker/PokerPage'))
 const FocusPage = lazy(() => import('./apps/focus/FocusPage'))
 const OddsPage = lazy(() => import('./apps/odds/OddsPage'))
+const OwnerPage = lazy(() => import('./apps/owner/OwnerPage'))
+const OwnerLinkPage = lazy(() => import('./apps/owner/OwnerLinkPage'))
 const AboutPage = lazy(() => import('./apps/about/AboutPage'))
 
 export const router = createBrowserRouter([
@@ -43,6 +45,8 @@ export const router = createBrowserRouter([
         ],
       },
       { path: '/about', element: <AboutPage /> },
+      { path: '/owner', element: <OwnerPage /> },
+      { path: '/owner/link', element: <OwnerLinkPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -11,6 +11,7 @@ export const POST = route(async (request) => {
   return json(
     {
       moniker: device.moniker,
+      isOwner: device.isOwner,
       isNameKept: device.nameState !== 'held',
       visitCount: device.visitCount,
       weekVisits,

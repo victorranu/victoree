@@ -5,6 +5,8 @@ export interface Visit {
   moniker: string
   /** False while the name is only on hold for this visit. */
   isNameKept: boolean
+  /** True on the browsers Victor linked. It only decides what to show. The server checks again. */
+  isOwner: boolean
   visitCount: number
   weekVisits: number
   isNew: boolean
